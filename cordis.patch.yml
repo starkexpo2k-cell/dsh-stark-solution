@@ -1,0 +1,4 @@
+- insert:
+    - id: stark-solution
+      name: dsh-stark-solution
+      config: {}
