@@ -2,6 +2,19 @@
   "name": "dsh-stark-solution",
   "version": "0.1.0",
   "description": "Local-first regression proof tools for DeepSeek Harness",
+  "author": "starkexpo2k-cell",
+  "homepage": "https://github.com/starkexpo2k-cell/dsh-stark-solution#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/starkexpo2k-cell/dsh-stark-solution"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "regression-testing",
+    "verification",
+    "starkproof"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22",
@@ -15,7 +28,8 @@
   },
   "dsh": {
     "bundle": {
-      "patch": "./cordis.patch.yml"
+      "patch": "./cordis.patch.yml",
+      "listedByDefault": true
     }
   },
   "scripts": {
