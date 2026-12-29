@@ -10,6 +10,14 @@
   "exports": {
     ".": "./src/index.mjs"
   },
+  "bin": {
+    "stark-proof": "./bin/stark-proof.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
   "scripts": {
     "test": "node --test"
   },
