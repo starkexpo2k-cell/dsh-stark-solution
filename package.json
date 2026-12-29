@@ -1,0 +1,25 @@
+{
+  "name": "dsh-stark-solution",
+  "version": "0.1.0",
+  "description": "Local-first regression proof tools for DeepSeek Harness",
+  "type": "module",
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.4.0-rc.2 <0.5.0"
+  },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "files": [
+    "src/",
+    "bin/",
+    "cordis.patch.yml",
+    "docs/",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "Apache-2.0"
+}

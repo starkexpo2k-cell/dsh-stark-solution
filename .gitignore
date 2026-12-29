@@ -1,0 +1,4 @@
+node_modules/
+coverage/
+.stark-solution/
+*.tmp
