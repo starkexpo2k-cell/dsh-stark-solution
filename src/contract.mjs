@@ -24,6 +24,16 @@ export function validateProofInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new InputError('Input must be an object.')
   }
+  const allowedFields = new Set([
+    'repoPath',
+    'baseCommit',
+    'candidateCommit',
+    'testFiles',
+    'timeoutMs',
+  ])
+  if (Object.keys(input).some((key) => !allowedFields.has(key))) {
+    throw new InputError('Input contains an unsupported field.')
+  }
 
   const { repoPath, baseCommit, candidateCommit, testFiles, timeoutMs = 120_000 } = input
   if (typeof repoPath !== 'string' || repoPath.trim() === '') {

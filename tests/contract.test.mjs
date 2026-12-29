@@ -27,6 +27,7 @@ test('rejects mutable refs, identical commits, and unsafe test paths', () => {
 
   assert.throws(() => validateProofInput({ ...valid, baseCommit: 'main' }), InputError)
   assert.throws(() => validateProofInput({ ...valid, candidateCommit: hash('a') }), InputError)
+  assert.throws(() => validateProofInput({ ...valid, extra: true }), InputError)
   assert.throws(() => validateProofInput({ ...valid, testFiles: ['../outside.test.mjs'] }), InputError)
   assert.throws(() => validateProofInput({ ...valid, testFiles: ['/outside.test.mjs'] }), InputError)
   assert.throws(() => validateProofInput({ ...valid, testFiles: ['test\\outside.test.mjs'] }), InputError)
