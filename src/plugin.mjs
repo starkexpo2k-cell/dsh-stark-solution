@@ -17,7 +17,7 @@ export function createStarkProofTool({ approval, proofRunner = runProof }) {
     parameters: {
       type: 'object',
       properties: {
-        repoPath: { type: 'string', description: 'Path to the local Git repository.' },
+        repoPath: { type: 'string', maxLength: 4096, description: 'Path to the local Git repository.' },
         baseCommit: { type: 'string', description: 'Full base commit hash.' },
         candidateCommit: { type: 'string', description: 'Full candidate commit hash.' },
         testFiles: {
@@ -26,7 +26,7 @@ export function createStarkProofTool({ approval, proofRunner = runProof }) {
           minItems: 1,
           maxItems: 20,
           uniqueItems: true,
-          items: { type: 'string' },
+          items: { type: 'string', maxLength: 512 },
         },
         timeoutMs: {
           type: 'integer',
@@ -51,7 +51,11 @@ export function createStarkProofTool({ approval, proofRunner = runProof }) {
         agent: exec.agent,
         toolName: TOOL_NAME,
         callId: exec.callId,
-        reason: "Run the selected test files on both commits. Test code runs with this account's operating-system permissions.",
+        reason: [
+          `Compare ${request.baseCommit} with ${request.candidateCommit} in repository ${JSON.stringify(request.repoPath)}.`,
+          `Run selected tests: ${JSON.stringify(request.testFiles)}.`,
+          "Test code runs with this account's operating-system permissions.",
+        ].join(' '),
         signal: exec.signal,
       })
       if (outcome !== 'allowed-once') {

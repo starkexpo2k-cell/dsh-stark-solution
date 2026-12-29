@@ -36,8 +36,8 @@ export function validateProofInput(input) {
   }
 
   const { repoPath, baseCommit, candidateCommit, testFiles, timeoutMs = 120_000 } = input
-  if (typeof repoPath !== 'string' || repoPath.trim() === '') {
-    throw new InputError('repoPath must be a non-empty path.')
+  if (typeof repoPath !== 'string' || repoPath.trim() === '' || repoPath.length > 4096) {
+    throw new InputError('repoPath must be a non-empty path no longer than 4096 characters.')
   }
   if (typeof baseCommit !== 'string' || !COMMIT_PATTERN.test(baseCommit)) {
     throw new InputError('baseCommit must be a full Git commit hash.')
@@ -56,8 +56,14 @@ export function validateProofInput(input) {
   }
 
   const normalizedTests = testFiles.map((file) => {
-    if (typeof file !== 'string' || file.trim() === '' || file.includes('\0') || file.includes('\\')) {
-      throw new InputError('Every test path must be a non-empty relative POSIX path.')
+    if (
+      typeof file !== 'string'
+      || file.trim() === ''
+      || file.length > 512
+      || file.includes('\0')
+      || file.includes('\\')
+    ) {
+      throw new InputError('Every test path must be a non-empty relative POSIX path of at most 512 characters.')
     }
     if (file.startsWith('/') || file.split('/').some((part) => part === '' || part === '.' || part === '..')) {
       throw new InputError(`Unsafe test path: ${file}`)

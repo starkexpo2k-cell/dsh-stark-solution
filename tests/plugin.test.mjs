@@ -45,6 +45,8 @@ test('requires a one-shot approval before starting a proof', async () => {
   assert.equal(approvalRequest.toolName, 'stark_proof')
   assert.equal(approvalRequest.callId, 'call')
   assert.equal(approvalRequest.signal, signal)
+  assert.match(approvalRequest.reason, /selected tests: \["test\/regression\.test\.mjs"\]/)
+  assert.match(approvalRequest.reason, /operating-system permissions/)
   assert.deepEqual(JSON.parse(result), { verdict: 'verified' })
 })
 
