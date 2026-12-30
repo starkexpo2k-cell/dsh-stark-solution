@@ -10,3 +10,4 @@ export { classifyNodeTestResult, parseSummary, runNodeTests } from './node-runne
 export { createProofWorktrees, GitOperationError, resolveCommit, resolveRepository } from './worktrees.mjs'
 export { runProof } from './proof.mjs'
 export { renderReportJson, renderReportMarkdown } from './report.mjs'
+export { apply, createStarkProofTool, inject, name } from './plugin.mjs'
