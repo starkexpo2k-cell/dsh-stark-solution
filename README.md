@@ -45,7 +45,7 @@ stark-proof prove --repo . --base <base-sha> --candidate <candidate-sha> \\
 
 Useful options: `--format json|markdown|ctrf|junit`, `--out FILE`, `--out-dir DIR`, `--timeout-ms N`, `--repeats N`, `--strict-assertions`, `--keep-logs`, `--control-run`, `--isolation-check`, `--dependency-policy none|link-primary|approved-setup`, `--profile`. Other commands: `stark-proof explain FILE`, `stark-proof schema --version 2`, `stark-proof adapters`.
 
-Exit codes: `0` verified, `1` not_verified, `2` inconclusive, `3` blocked, `4` error, `64` CLI usage error, `65` invalid input config.
+Exit codes: `0` verified, `1` not_verified, `2` inconclusive, `3` blocked, `4` error, `64` CLI usage error. Extra commands: `stark-proof mutate` (test-strength audit, never changes the P0 verdict), `stark-proof mcp --allow-unattended` (stdio MCP server), and `--format sarif` (SARIF 2.1.0 export).
 
 ### Config precedence
 

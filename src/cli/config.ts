@@ -11,7 +11,7 @@ export interface CliConfig {
   repeats?: number
   strictAssertions?: boolean
   keepLogs?: boolean
-  format?: 'json' | 'markdown' | 'ctrf' | 'junit'
+  format?: 'json' | 'markdown' | 'ctrf' | 'junit' | 'sarif'
   outDir?: string
 }
 
@@ -84,8 +84,8 @@ async function readConfigFile(path: string, required: boolean): Promise<CliConfi
         result.keepLogs = value
         break
       case 'format':
-        if (value !== 'json' && value !== 'markdown' && value !== 'ctrf' && value !== 'junit') {
-          throw new InputError('Config format must be json, markdown, ctrf, or junit.')
+        if (value !== 'json' && value !== 'markdown' && value !== 'ctrf' && value !== 'junit' && value !== 'sarif') {
+          throw new InputError('Config format must be json, markdown, ctrf, junit, or sarif.')
         }
         result.format = value
         break

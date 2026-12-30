@@ -397,3 +397,38 @@ function escapeXml(value: string): string {
 export function describeReason(code: ReasonCode): string {
   return REASONS[code].summary
 }
+
+export function renderSarif(report: ProofReport): string {
+  const ruleIds = [...new Set(report.reasons.map((reason) => reason.code))]
+  for (const test of report.tests) ruleIds.push(`test-${test.transition}`)
+  const rules = [...new Set(ruleIds)].map((id) => ({ id, name: id, shortDescription: { text: id } }))
+  const level = report.verdict === 'verified' ? 'note' : report.verdict === 'not_verified' ? 'warning' : 'error'
+  const results: Array<Record<string, unknown>> = report.tests.map((test) => ({
+    ruleId: `test-${test.transition}`,
+    level,
+    message: {
+      text: `${test.file}#${test.id}: base ${test.base.status}${test.base.failureKind ? ` (${test.base.failureKind})` : ''} -> candidate ${test.candidate.status} (${test.transition})`,
+    },
+    locations: [{ physicalLocation: { artifactLocation: { uri: test.file } } }],
+    properties: { transition: test.transition, base: test.base.status, candidate: test.candidate.status },
+  }))
+  if (results.length === 0) {
+    for (const reason of report.reasons) {
+      results.push({
+        ruleId: reason.code,
+        level,
+        message: { text: redactText(reason.message) },
+        properties: { verdict: report.verdict },
+      })
+    }
+  }
+  return `${JSON.stringify({
+    $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+    version: '2.1.0',
+    runs: [{
+      tool: { driver: { name: 'StarkProof', version: report.tool.version, informationUri: 'https://github.com/starkexpo2k-cell/dsh-stark-solution', rules } },
+      results,
+      properties: { verdict: report.verdict, baseCommit: report.revisions.base.commit, candidateCommit: report.revisions.candidate.commit },
+    }],
+  }, null, 2)}\n`
+}

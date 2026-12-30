@@ -264,5 +264,6 @@ function startBackgroundJob({
   return String(jobs.start(spec))
 }
 
-export { RESULT_SCHEMA, BACKGROUND_SCHEMA, OUTPUT_SCHEMA, previewProof }
+import { presentationMeta as meta } from './presentation-meta.js'
+export { RESULT_SCHEMA, BACKGROUND_SCHEMA, OUTPUT_SCHEMA, previewProof, meta as presentationMeta }
 export type { ToolProofResult }

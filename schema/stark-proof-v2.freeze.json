@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 2,
+  "file": "stark-proof-v2.json",
+  "algorithm": "sha256",
+  "hash": "dd03ec219bf86f694b031d15ccd30a0526f717daa8af138ce7bbe26671f498d0",
+  "frozenAt": "2026-12-30T00:00:00.000Z",
+  "policy": "Any change requires schemaVersion 3."
+}

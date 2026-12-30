@@ -11,7 +11,7 @@ export class UsageError extends Error {
 
 export interface ProveArgs {
   help: boolean
-  format?: 'json' | 'markdown' | 'ctrf' | 'junit'
+  format?: 'json' | 'markdown' | 'ctrf' | 'junit' | 'sarif'
   out?: string
   outDir?: string
   repoPath?: string
@@ -126,8 +126,8 @@ export function parseProveArgs(args: readonly string[]): ProveArgs {
         values.outDir = value
         break
       case '--format':
-        if (value !== 'json' && value !== 'markdown' && value !== 'ctrf' && value !== 'junit') {
-          throw new UsageError('--format must be json, markdown, ctrf, or junit.')
+        if (value !== 'json' && value !== 'markdown' && value !== 'ctrf' && value !== 'junit' && value !== 'sarif') {
+          throw new UsageError('--format must be json, markdown, ctrf, junit, or sarif.')
         }
         values.format = value
         break
@@ -138,7 +138,7 @@ export function parseProveArgs(args: readonly string[]): ProveArgs {
   return values
 }
 
-export function effectiveFormat(args: ProveArgs, config: CliConfig): 'json' | 'markdown' | 'ctrf' | 'junit' {
+export function effectiveFormat(args: ProveArgs, config: CliConfig): 'json' | 'markdown' | 'ctrf' | 'junit' | 'sarif' {
   return args.format ?? config.format ?? 'json'
 }
 

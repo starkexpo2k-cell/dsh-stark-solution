@@ -4,6 +4,18 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-30
+
+### Added
+
+- MCP stdio server (`stark-proof mcp --allow-unattended`) with initialize, tools/list, and stark_proof tools/call.
+- SARIF 2.1.0 export (`--format sarif`) and machine-readable result locations.
+- DSH Go presentation meta `toolCard()` capped at 8 KiB and hook examples.
+
+### Changed
+
+- Report schema v2 frozen; schema changes require a new schema version.
+
 ## [0.5.0] - 2026-12-30
 
 ### Added
