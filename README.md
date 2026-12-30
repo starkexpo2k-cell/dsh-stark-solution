@@ -1,95 +1,82 @@
 # Stark Solution
 
-**StarkProof** is a local regression-verification tool for DeepSeek Harness (DSH). Given two immutable Git commits and explicitly selected Node.js tests, it runs the same tests against each revision in separate detached worktrees. It reports `verified` only when the tests fail with assertion failures on the base commit and pass on the candidate commit.
+**StarkProof** is a local-first regression proof tool for coding agents and DeepSeek Harness (DSH). Given two immutable Git commits and explicitly selected tests, it runs the selected tests on both revisions in disposable detached worktrees and returns `verified` only when the test fails for an assertion (or exception) on base and passes on candidate.
 
-The implementation uses Node.js built-ins and Git; it requires no model API, hosted service, or runtime package dependencies. The repository is a DSH bundle and can be installed from GitHub into a DSH profile.
+No model API, hosted service, or runtime package dependency is used. The package is a DSH bundle (`dsh.bundle`) and also ships a standalone CLI and a typed core library.
 
-## What it does
+## Verdicts
 
-1. Validates full commit hashes, relative test paths, and execution limits.
-2. Prepares temporary detached worktrees without changing the source checkout.
-3. Runs only the selected Node.js test files with bounded time and output.
-4. Classifies both TAP results conservatively and returns a versioned JSON report (or Markdown from the CLI).
-5. Removes its worktrees. Cleanup failure prevents a verdict from being returned.
+| Verdict | Exit code | Meaning |
+| --- | --- | --- |
+| `verified` | 0 | The selected test failed on base and passed on candidate, with no invalidating condition. |
+| `not_verified` | 1 | Both sides ran, but that transition did not occur (pass/pass, fail/fail, regression, skipped, missing test, no production change). |
+| `inconclusive` | 2 | Evidence is not safe to classify: setup/collection error, timeout, output limit, runner crash, exit-code mismatch, retry, flaky repeat, control divergence, order dependence. |
+| `blocked` | 3 | The proof did not run: invalid input, approval rejected/cancelled/unavailable, cancellation, dependency missing, no tests discovered, worktree failure. |
+| `error` | 4 | Internal error, including cleanup failure. A cleanup failure never returns a verdict. |
 
-| Verdict | Meaning |
-| --- | --- |
-| `verified` | Selected tests had assertion failures on the base and passed on the candidate. |
-| `not_verified` | Both runs were comparable, but that exact transition did not occur. |
-| `inconclusive` | Tests were not discovered, timed out, were cancelled, or their output could not be classified safely. |
+`verified` covers **only the selected tests**. It is not proof of whole-patch correctness.
 
-This is a test-result comparison, not a proof of program correctness. It supports the built-in Node.js test runner only; it does not install project dependencies or infer test commands.
+## Install
 
-## Requirements
+Requirements: Node.js `^24.22.3 || >=26.13.1`, Git, and DSH `>=0.4.0-rc.2 <0.5.0-0` for the plugin.
 
-- Node.js 22 or newer
-- Git
-- For the DSH plugin: DSH `>=0.4.0-rc.2 <0.5.0`
+```sh
+npm install -g .            # or npm install -g dsh-stark-solution once published
+stark-proof --help
+```
 
-## Install in a DSH profile
-
-With the DSH CLI installed, add the public Git repository to a profile:
+### DSH plugin profile
 
 ```sh
 dsh plugin --profile demo add github:starkexpo2k-cell/dsh-stark-solution
+# or from a packed tarball:
+dsh plugin --profile demo add ./dsh-stark-solution-0.2.0-rc.1.tgz
 dsh --profile demo --dump-config
-dsh --profile demo
 ```
 
-For reproducible installs, pin the Git dependency to a reviewed full commit SHA (or a published release tag):
+The dump must contain `# == dsh-stark-solution` with `id: stark-solution`. The plugin registers the `stark_proof` tool and requires DSH one-shot approval before any repository test code runs. Only approval outcome `allowed-once` proceeds; `rejected`, `cancelled`, and `unavailable` return structured `blocked` results with codes `approval-rejected`, `approval-cancelled`, and `approval-unavailable`.
+
+### CLI
 
 ```sh
-dsh plugin --profile demo add 'github:starkexpo2k-cell/dsh-stark-solution#<full-commit-sha>'
+stark-proof prove --repo . --base <base-sha> --candidate <candidate-sha> \\
+  --test test/regression.test.mjs --test 'test/unit.test.mjs#handles empty input'
 ```
 
-The profile dump should include the `stark-solution` bundle layer. In an active DSH agent turn, call the `stark_proof` tool with `repoPath`, `baseCommit`, `candidateCommit`, and one or more `testFiles`. DSH asks for one-shot approval before repository test code runs; approval text identifies the repository, commits, selected paths, and execution risk. Only `allowed-once` proceeds.
+Useful options: `--format json|markdown|ctrf|junit`, `--out FILE`, `--out-dir DIR`, `--timeout-ms N`, `--repeats N`, `--strict-assertions`, `--keep-logs`, `--control-run`, `--isolation-check`, `--dependency-policy none|link-primary|approved-setup`, `--profile`. Other commands: `stark-proof explain FILE`, `stark-proof schema --version 2`, `stark-proof adapters`.
 
-## Use the standalone CLI
+Exit codes: `0` verified, `1` not_verified, `2` inconclusive, `3` blocked, `4` error, `64` CLI usage error, `65` invalid input config.
 
-The CLI can also be run without DSH:
+### Config precedence
 
-```sh
-node bin/stark-proof.mjs \
-  --repo . \
-  --base <full-base-commit-sha> \
-  --candidate <full-candidate-commit-sha> \
-  --test test/regression.test.mjs
-```
+CLI flags > `<repo>/.stark-solution/config.json` > `~/.config/stark-proof/config.json` > built-in defaults.
 
-Repeat `--test` to select multiple files. JSON is the default output; pass `--format markdown` for a compact summary. Exit codes: `0` verified, `1` not verified, `2` inconclusive, and `3` for invalid input or an execution/setup/cleanup error. CLI use is an explicit local command and does not request DSH approval.
+## DSH tool
 
-## DSH plugin-market availability
+`stark_proof` parameters: `repoPath`, `baseCommit`, `candidateCommit`, `tests` (`{ file, id? }[]`), optional `profile`, `dependencyPolicy`, `setupCommands`, `repeats` (1–5), `timeoutMs` (1000–600000), `strictAssertions`, `background`. Results are structured JSON; when `background` is true and the host provides a jobs service, the tool returns `{ kind: 'background', jobId }` and the job result contains the same tool result.
 
-The package declares `dsh.bundle`, a DSH engine range, and public repository metadata, which are the inputs the DSH reference market-index generator needs to discover this Git-hosted bundle. DSH's **Discover** feature is an experimental custom-index client: DSH ships no plugin index source, and adding a bundle to this repository does not automatically publish it to a central catalog or guarantee acceptance by an index maintainer.
-
-To list the Git repository in an index you control:
-
-1. In a DSH source checkout, put `https://github.com/starkexpo2k-cell/dsh-stark-solution` on its own line in `plugins.txt`.
-2. Run the official generator:
-
-   ```sh
-   pnpm --filter @deepseek-ai/dsh-plugin-market-generator start \
-     --input plugins.txt --output site/index.json --title "Stark Solution plugins"
-   ```
-3. Host `site/index.json` and any generated `site/icons/` files over HTTPS.
-4. In DSH, enable **Custom plugin indexes**, open **Discover**, and add the HTTPS URL for `index.json`.
-
-The generator lists Git bundles from the default branch and release tags. For a curated community index, submit the repository through that index's documented review process; listing is controlled by its maintainers. See the [DSH bundle publishing guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md), [plugin-market guide](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.md), and [reference generator documentation](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/plugin-market-generator/README.md).
+Reports are written to `~/.stark-solution/reports/<timestamp>-<verdict>.json`; the tool result never includes raw logs or excerpts.
 
 ## Safety and scope
 
-Git worktrees isolate checked-out revisions, **not** operating-system privileges or network access. Selected tests execute as the current user and can read, write, or run anything that account can. Use only repositories and tests you trust. Time and combined output are bounded; no sandbox is claimed.
-
-StarkProof currently verifies Node TAP outcomes only. It does not install dependencies, run arbitrary project scripts, infer base/candidate revisions, mutate commits, or contact hosted services. The DSH plugin uses host one-shot approval; the standalone CLI is intentionally operator-invoked.
+- Worktrees isolate checkout state, not operating-system privileges or network access. Tests run as the current user. Use only repositories and tests you trust.
+- The primary checkout is never modified; proof worktrees and branches are removed even on failure, timeout, or cancellation.
+- Dependency installation is never implicit. `link-primary` links existing dependency directories only when lockfiles match the primary checkout; `approved-setup` runs only the explicit setup argv arrays approved in the one-shot prompt.
+- The Node.js test runner is the M0 adapter (`node-test-reporter-v2`). Later milestones add more adapters and commands; see [ROADMAP.md](ROADMAP.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## Development
 
 ```sh
-npm test
-node bin/stark-proof.mjs --help
-npm pack --dry-run
+npm run build
+npm run typecheck
+node --test "tests/**/*.test.mjs"
+node scripts/eval.mjs        # F01-F28 fixture corpus; gate: false-verified = 0
+npm run pack:check
+npm run dsh:smoke
 ```
 
-The test suite includes an end-to-end CLI run that creates two Git commits, evaluates the selected test on both worktrees, and checks the resulting report. A DSH CLI/profile smoke test requires an installed compatible DSH runtime; unit tests exercise the Cordis plugin contract and approval behavior without that external host.
+See [docs/development.md](docs/development.md), [PRD.md](PRD.md), and [CONTRIBUTING.md](CONTRIBUTING.md).
 
-See [docs/development.md](docs/development.md) for implementation boundaries. The project retains its Apache-2.0 license.
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).

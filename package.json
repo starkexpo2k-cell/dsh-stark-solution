@@ -1,7 +1,7 @@
 {
   "name": "dsh-stark-solution",
-  "version": "0.1.0",
-  "description": "Local-first regression proof tools for DeepSeek Harness",
+  "version": "0.2.0-rc.1",
+  "description": "StarkProof: local-first regression proof for coding agents and DeepSeek Harness",
   "author": "starkexpo2k-cell",
   "homepage": "https://github.com/starkexpo2k-cell/dsh-stark-solution#readme",
   "repository": {
@@ -9,10 +9,12 @@
     "url": "https://github.com/starkexpo2k-cell/dsh-stark-solution"
   },
   "keywords": [
-    "deepseek-harness",
     "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
     "regression-testing",
-    "verification",
+    "test-verification",
+    "coding-agents",
     "starkproof"
   ],
   "type": "module",
@@ -21,7 +23,12 @@
     "dsh": ">=0.4.0-rc.2 <0.5.0-0"
   },
   "exports": {
-    ".": "./src/index.mjs"
+    ".": "./lib/dsh/plugin.js",
+    "./plugin": "./lib/dsh/plugin.js",
+    "./core": "./lib/core/index.js",
+    "./schema.json": "./schema/stark-proof-v2.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
   },
   "bin": {
     "stark-proof": "./bin/stark-proof.mjs"
@@ -30,18 +37,48 @@
     "bundle": {
       "patch": "./cordis.patch.yml",
       "listedByDefault": true
-    }
+    },
+    "verified": [
+      "0.4.0-rc.2",
+      "0.4.1-alpha.1"
+    ]
   },
   "scripts": {
-    "test": "node --test"
+    "build": "tsc -p tsconfig.json",
+    "prepare": "npm run build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test \"tests/**/*.test.mjs\"",
+    "eval": "npm run build && node scripts/eval.mjs",
+    "check": "npm run build && npm run typecheck && node --test \"tests/**/*.test.mjs\" && node scripts/eval.mjs && node scripts/check-pack.mjs",
+    "pack:check": "npm run build && node scripts/check-pack.mjs",
+    "dsh:smoke": "npm run build && node scripts/dsh-smoke.mjs",
+    "demo": "npm run build && node scripts/demo.mjs"
   },
   "files": [
-    "src/",
+    "lib/",
     "bin/",
+    "schema/",
     "cordis.patch.yml",
-    "docs/",
     "README.md",
     "LICENSE"
   ],
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "dependencies": {},
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.3.0 <5",
+    "@deepseek-ai/dsh-tools": ">=0.4.0-rc.2 <0.5.0-0",
+    "@deepseek-ai/dsh-user-approval": ">=0.4.0-rc.2 <0.5.0-0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.3.0",
+    "@deepseek-ai/dsh": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-tool-testkit": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-user-approval": "0.4.0-rc.2",
+    "@deepseek-ai/schemastery": "3.21.0",
+    "@types/node": "24.10.1",
+    "ajv": "8.21.0",
+    "pnpm": "10.28.2",
+    "typescript": "7.1.2"
+  }
 }

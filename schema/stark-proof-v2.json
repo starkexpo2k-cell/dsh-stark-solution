@@ -1,0 +1,399 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://starkexpo2k-cell.github.io/dsh-stark-solution/schema/stark-proof-v2.json",
+  "title": "StarkProof report v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "tool",
+    "createdAt",
+    "verdict",
+    "reasons",
+    "warnings",
+    "repository",
+    "revisions",
+    "change",
+    "selection",
+    "testOverlay",
+    "commandProfile",
+    "dependencyPolicy",
+    "runs",
+    "tests",
+    "determinism",
+    "environment",
+    "mutation",
+    "cleanup"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 2 },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "adapter"],
+      "properties": {
+        "name": { "const": "starkproof" },
+        "version": { "type": "string" },
+        "adapter": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "version"],
+          "properties": {
+            "id": { "type": "string" },
+            "version": { "type": "integer" }
+          }
+        }
+      }
+    },
+    "createdAt": { "type": "string" },
+    "verdict": {
+      "type": "string",
+      "enum": ["verified", "not_verified", "inconclusive", "blocked", "error"]
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "message"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "internal-error",
+              "cleanup-failed",
+              "invalid-input",
+              "invalid-revision",
+              "approval-rejected",
+              "approval-cancelled",
+              "approval-unavailable",
+              "runner-missing",
+              "dependency-missing",
+              "worktree-failed",
+              "git-write-denied",
+              "overlay-inapplicable",
+              "cancelled",
+              "no-tests-discovered",
+              "base-collection-error",
+              "candidate-collection-error",
+              "base-setup-error",
+              "candidate-setup-error",
+              "timeout",
+              "output-limit",
+              "runner-crash",
+              "exit-code-mismatch",
+              "in-run-retry",
+              "unclassified",
+              "test-infrastructure-differs",
+              "environment-mismatch",
+              "flaky",
+              "test-missing-on-base",
+              "ambiguous-test-id",
+              "control-diverged",
+              "order-dependent",
+              "non-assertion-failure",
+              "no-production-change",
+              "no-fail-to-pass",
+              "candidate-still-fails",
+              "candidate-regression",
+              "test-missing-in-candidate",
+              "candidate-skipped",
+              "fail-to-pass"
+            ]
+          },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "candidate-modifies-existing-test",
+          "self-authored-test",
+          "slow-test",
+          "untested-diff",
+          "in-run-retry-configured"
+        ]
+      }
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "remote"],
+      "properties": {
+        "root": { "type": ["string", "null"] },
+        "remote": { "type": ["string", "null"] }
+      }
+    },
+    "revisions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "candidate"],
+      "properties": {
+        "base": { "$ref": "#/$defs/revision" },
+        "candidate": { "$ref": "#/$defs/revision" }
+      }
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["production", "tests", "testInfrastructure", "documentation"],
+      "properties": {
+        "production": { "type": "array", "items": { "type": "string" } },
+        "tests": { "type": "array", "items": { "type": "string" } },
+        "testInfrastructure": { "type": "array", "items": { "type": "string" } },
+        "documentation": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tests", "provenance"],
+      "properties": {
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file"],
+            "properties": {
+              "file": { "type": "string" },
+              "id": { "type": "string" }
+            }
+          }
+        },
+        "provenance": { "type": "string", "enum": ["explicit", "widened"] }
+      }
+    },
+    "testOverlay": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "files"],
+      "properties": {
+        "mode": { "const": "candidate-to-base" },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "baseHash", "candidateHash", "overlayApplied"],
+            "properties": {
+              "path": { "type": "string" },
+              "baseHash": { "type": ["string", "null"] },
+              "candidateHash": { "type": "string" },
+              "overlayApplied": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "commandProfile": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["id", "executable", "argv", "cwd", "envPolicy"],
+      "properties": {
+        "id": { "type": "string" },
+        "executable": { "type": "string" },
+        "argv": { "type": "array", "items": { "type": "string" } },
+        "cwd": { "type": "string" },
+        "envPolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["allowed", "set"],
+          "properties": {
+            "allowed": { "type": "array", "items": { "type": "string" } },
+            "set": {
+              "type": "object",
+              "additionalProperties": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "dependencyPolicy": {
+      "type": "string",
+      "enum": ["none", "link-primary", "approved-setup"]
+    },
+    "runs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "candidate"],
+      "properties": {
+        "base": { "oneOf": [{ "$ref": "#/$defs/run" }, { "type": "null" }] },
+        "candidate": { "oneOf": [{ "$ref": "#/$defs/run" }, { "type": "null" }] }
+      }
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "id", "rawId", "base", "candidate", "transition"],
+        "properties": {
+          "file": { "type": "string" },
+          "id": { "type": "string" },
+          "rawId": { "type": "string" },
+          "suite": { "type": "string" },
+          "base": { "$ref": "#/$defs/side" },
+          "candidate": { "$ref": "#/$defs/side" },
+          "transition": {
+            "type": "string",
+            "enum": ["fail-to-pass", "pass-to-pass", "fail-to-fail", "pass-to-fail", "skipped", "not-run", "other"]
+          }
+        }
+      }
+    },
+    "determinism": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repeats", "controlRun", "attempts"],
+      "properties": {
+        "repeats": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "controlRun": { "type": "boolean" },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "id", "side", "statuses"],
+            "properties": {
+              "file": { "type": "string" },
+              "id": { "type": "string" },
+              "side": { "type": "string", "enum": ["base", "candidate"] },
+              "statuses": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runtime", "runner", "os", "arch", "git", "lockfiles", "tz", "envPolicy"],
+      "properties": {
+        "runtime": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "version"],
+          "properties": {
+            "name": { "type": "string" },
+            "version": { "type": "string" }
+          }
+        },
+        "runner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "version"],
+          "properties": {
+            "name": { "type": "string" },
+            "version": { "type": "string" }
+          }
+        },
+        "os": { "type": "string" },
+        "arch": { "type": "string" },
+        "git": { "type": "string" },
+        "lockfiles": {
+          "type": "object",
+          "additionalProperties": { "type": ["string", "null"] }
+        },
+        "tz": { "type": "string" },
+        "envPolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["allowed", "set"],
+          "properties": {
+            "allowed": { "type": "array", "items": { "type": "string" } },
+            "set": {
+              "type": "object",
+              "additionalProperties": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "mutation": {
+      "type": ["object", "null"]
+    },
+    "cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["worktreesRemoved", "errors"],
+      "properties": {
+        "worktreesRemoved": { "type": "boolean" },
+        "errors": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "$defs": {
+    "revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "tree"],
+      "properties": {
+        "commit": { "type": ["string", "null"] },
+        "tree": { "type": ["string", "null"] }
+      }
+    },
+    "side": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["passed", "failed", "errored", "timeout", "skipped", "aborted", "not-run"]
+        },
+        "failureKind": { "type": "string", "enum": ["assertion", "exception"] },
+        "durationMs": { "type": "number" },
+        "excerpt": { "type": "string" }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adapter", "status", "exitCode", "signal", "durationMs", "conditions", "summary", "log"],
+      "properties": {
+        "adapter": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "version"],
+          "properties": {
+            "id": { "type": "string" },
+            "version": { "type": "integer" }
+          }
+        },
+        "status": { "type": "string" },
+        "exitCode": { "type": ["integer", "null"] },
+        "signal": { "type": ["string", "null"] },
+        "durationMs": { "type": "number" },
+        "conditions": { "type": "array", "items": { "type": "string" } },
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tests", "passed", "failed", "errored", "skipped", "notRun"],
+          "properties": {
+            "tests": { "type": "integer" },
+            "passed": { "type": "integer" },
+            "failed": { "type": "integer" },
+            "errored": { "type": "integer" },
+            "skipped": { "type": "integer" },
+            "notRun": { "type": "integer" }
+          }
+        },
+        "log": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["truncated", "path"],
+          "properties": {
+            "truncated": { "type": "boolean" },
+            "path": { "type": ["string", "null"] }
+          }
+        }
+      }
+    }
+  }
+}
