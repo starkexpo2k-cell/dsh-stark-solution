@@ -52,10 +52,12 @@ DSH is in developer preview and can introduce breaking changes. The package decl
 
 ## CI and release
 
-- `.github/workflows/ci.yml` runs lint, typecheck, format, the OS × Node test matrix, coverage, pack, CLI smoke, invariants, eval, and the test report job on pull requests, `main`, and `merge_group`.
+- `.github/workflows/ci.yml` runs build, docs build, lint, typecheck, format, the OS × Node test matrix, coverage, pack, CLI smoke, invariants, eval, and the test report job on pull requests, `main`, and `merge_group`.
 - `.github/workflows/dsh.yml` runs real DSH configuration and composition checks for `0.4.0-rc.2` (blocking) and `0.4.1-alpha.1` (advisory).
 - `.github/workflows/release.yml` publishes on `v*` tags with npm trusted publishing (OIDC, no `NPM_TOKEN`), build provenance attestation, SBOM, SHA-256 checksums, and a GitHub release.
 - `dependency-review.yml`, `secrets.yml`, `workflows-lint.yml`, `scorecard.yml`, and `nightly.yml` cover supply chain, secret scanning, workflow linting, Scorecard, and nightly repeat runs.
 - `pr-hygiene.yml` runs labeler, size labels, semantic PR titles, first-interaction greeting, stale handling, and thread locking.
+
+Dependabot version updates and Release Please automation are disabled; releases are tag-driven through `release.yml`.
 
 The repository ruleset that requires these checks must be configured in GitHub repository settings; it is not controllable from repository files.

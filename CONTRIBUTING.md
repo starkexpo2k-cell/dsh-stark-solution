@@ -104,10 +104,10 @@ Pull requests are the normal way to change `main`. The repository owner may bypa
 
 All pull requests must pass the checks in `.github/workflows/`:
 
-- `CI / lint`, `CI / typecheck`, `CI / format`
+- `CI / build`, `CI / docs`, `CI / lint`, `CI / typecheck`, `CI / format`
 - `CI / test` on Ubuntu, Windows, and macOS with Node.js 24 and 26
 - `CI / coverage` (overall line/function 90%, branch 80%; `verdict.ts` 100% branches)
-- `CI / pack`, `CI / cli-smoke`, `CI / invariants`, `CI / eval` (must report `false-verified=0`)
+- `CI / pack`, `CI / cli-smoke`, `CI / invariants`, `CI / eval` (must report `false-verified=0`), `CI / report`
 - `DSH / config` and `DSH / composition` for `0.4.0-rc.2` (blocking) and `0.4.1-alpha.1` (advisory)
 - `gitleaks` secret scan, `actionlint` and `zizmor` workflow checks, and `dependency-review`
 - `semantic-pr` for the pull request title
@@ -244,7 +244,8 @@ AI-assisted contributions are allowed when a human contributor takes full respon
 ## Releases
 
 - Releases follow Semantic Versioning and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-- Release Please prepares release pull requests on `main`.
+- Dependabot and Release Please automation are disabled in this repository.
+- Maintainers prepare version changes and changelog entries manually in a pull request.
 - Pushing a `v*` tag runs `.github/workflows/release.yml`. The workflow publishes to npm with trusted publishing (OIDC, no `NPM_TOKEN`), creates provenance and an SBOM, writes `SHA256SUMS`, and creates a GitHub release.
 - Maintainers publish releases. Contributors must not publish packages, push tags, or change release settings.
 - Report schema changes require a new schema version. Do not change v2 in place.

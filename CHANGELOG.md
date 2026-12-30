@@ -18,9 +18,13 @@ All notable changes to this project are documented here. Format follows [Keep a 
 - ESLint flat config, Prettier, lint-staged, lefthook, commitlint, `.nvmrc`, `.all-contributorsrc`; TypeScript pinned to 6.0.3 so typescript-eslint runs with the TS 6 API while `tsc` builds the project.
 - VitePress documentation site under `docs/` with getting-started, CLI, DSH, schema, threat-model, troubleshooting, contributing, and compatibility-matrix pages, plus `scripts/gen-compat-matrix.mjs` and Pages workflow.
 - Adapter starter template and `npm run new-adapter -- --name <runner>`.
-- Full workflow set: `ci.yml` (lint, typecheck, format, OS × Node matrix 24/26, coverage, pack, CLI smoke, invariants, eval, report; `merge_group`), `dsh.yml` (0.4.0-rc.2 blocking and 0.4.1-alpha.1 advisory), `dependency-review.yml`, `secrets.yml`, `workflows-lint.yml`, `nightly.yml`, `release.yml` (tags `v*`, OIDC trusted publish without `NPM_TOKEN`, provenance attestation, SBOM, SHA256SUMS, GitHub release), `pages.yml`, `pr-hygiene.yml`, SHA-pinned Scorecard and Release Please workflows.
+- Full workflow set: `ci.yml` (build, docs, lint, typecheck, format, OS × Node matrix 24/26, coverage, pack, CLI smoke, invariants, eval, report; `merge_group`), `dsh.yml` (0.4.0-rc.2 blocking and 0.4.1-alpha.1 advisory), `dependency-review.yml`, `secrets.yml`, `workflows-lint.yml`, `nightly.yml`, `release.yml` (tags `v*`, OIDC trusted publish without `NPM_TOKEN`, provenance attestation, SBOM, SHA256SUMS, GitHub release), `pages.yml`, `pr-hygiene.yml`, and a SHA-pinned Scorecard workflow.
 - Issue forms in YAML (`bug.yml`, `feature.yml`, `adapter-request.yml`, `config.yml`), `VULNERABILITY_REPORT.yml`, labeler and release-note configurations, hook example scripts, demo GIF, and README badges and `npx` quickstart.
 - Market index rewritten to format 1 with `latest` 1.0.0 and validated with `parseMarketIndex` in tests.
+
+### Removed
+
+- Dependabot version-update config, Release Please workflow, release-please config, and release-please manifest; releases are tag-driven and release changes are manual.
 
 ### Fixed
 

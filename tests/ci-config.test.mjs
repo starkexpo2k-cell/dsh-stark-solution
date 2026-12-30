@@ -21,11 +21,14 @@ test('workflows are SHA-pinned and cover the required CI, DSH, release, and hygi
     'pages.yml',
     'pr-hygiene.yml',
     'scorecard.yml',
-    'release-please.yml',
   ]) {
     assert.ok(names.includes(required), required)
   }
   assert.equal(names.includes('publish.yml'), false)
+  assert.equal(names.includes('release-please.yml'), false)
+  for (const removed of ['release-please-config.json', '.release-please-manifest.json', '.github/dependabot.yml']) {
+    await assert.rejects(access(new URL(removed, root)))
+  }
   for (const name of names) {
     const source = await readFile(join(workflowDirectory.pathname, name), 'utf8')
     assert.equal(/NPM_TOKEN/.test(source), false, `${name} uses NPM_TOKEN`)
@@ -41,6 +44,8 @@ test('workflows are SHA-pinned and cover the required CI, DSH, release, and hygi
     'lint:',
     'typecheck:',
     'format:',
+    'build:',
+    'docs:',
     'test:',
     'coverage:',
     'pack:',
