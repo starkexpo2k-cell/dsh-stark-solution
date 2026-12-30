@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
+### Added
+
+- `stark-proof mutate` test-strength audit: hunk/line operator mutants (equality negate, boolean flip, return boolean), killed/survived/inconclusive vocabulary, weak-test reporting, max-mutant and time-budget limits. Mutation results never change the P0 verdict.
+
 ## [0.4.0] - 2026-12-30
 
 ### Added
