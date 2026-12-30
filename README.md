@@ -62,7 +62,7 @@ Reports are written to `~/.stark-solution/reports/<timestamp>-<verdict>.json`; t
 - Worktrees isolate checkout state, not operating-system privileges or network access. Tests run as the current user. Use only repositories and tests you trust.
 - The primary checkout is never modified; proof worktrees and branches are removed even on failure, timeout, or cancellation.
 - Dependency installation is never implicit. `link-primary` links existing dependency directories only when lockfiles match the primary checkout; `approved-setup` runs only the explicit setup argv arrays approved in the one-shot prompt.
-- The Node.js test runner is the M0 adapter (`node-test-reporter-v2`). Later milestones add more adapters and commands; see [ROADMAP.md](ROADMAP.md) and [CHANGELOG.md](CHANGELOG.md).
+- Built-in adapters: `node-test-reporter-v2` (`node-test`) and `junit-xml-v1` (`pytest`, `vitest`, `jest`, `go-test`). Use `--profile PATH` for custom commands and `--also-run` for pass-to-pass context selections. See [docs/adapters.md](docs/adapters.md), [ROADMAP.md](ROADMAP.md), and [CHANGELOG.md](CHANGELOG.md).
 
 ## Development
 

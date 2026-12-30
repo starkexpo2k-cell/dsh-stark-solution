@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
+### Added
+
+- JUnit XML parser and `junit-xml-v1` adapter with built-in `pytest`, `vitest`, `jest`, and `go-test` profiles.
+- `{REPORT_FILE}` argv substitution, custom profile guides, infrastructure config diff detection for JUnit profiles, and `--also-run` pass-to-pass context selections.
+
 ## [0.2.0] - 2026-12-30
 
 ### Added

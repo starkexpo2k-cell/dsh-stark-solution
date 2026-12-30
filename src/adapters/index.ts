@@ -3,8 +3,9 @@ import { resolve } from 'node:path'
 import { ProfileError } from '../core/errors.js'
 import type { CommandProfile, RunnerAdapter, TestSelection, InvocationPlan } from '../core/types.js'
 import { nodeTestAdapter } from './node-test.js'
+import { junitAdapter } from './junit.js'
 
-const ADAPTERS: readonly RunnerAdapter[] = [nodeTestAdapter]
+const ADAPTERS: readonly RunnerAdapter[] = [nodeTestAdapter, junitAdapter]
 
 export function listAdapters(): readonly RunnerAdapter[] {
   return ADAPTERS
