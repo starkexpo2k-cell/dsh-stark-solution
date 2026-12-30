@@ -105,7 +105,7 @@ npm run dsh:smoke
 
 Local hooks are optional: `npx lefthook install` enables lint-staged and commitlint.
 
-See [docs/development.md](docs/development.md), [PRD.md](PRD.md), and [CONTRIBUTING.md](CONTRIBUTING.md).
+See [docs/development.md](docs/development.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation
 

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { access, readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { execFileSync } from 'node:child_process'
 
 const root = new URL('..', import.meta.url)
 const read = (path) => readFile(new URL(path, root), 'utf8')
@@ -64,6 +65,17 @@ test('workflows are SHA-pinned and cover the required CI, DSH, release, and hygi
   ]) {
     assert.ok(release.includes(token), token)
   }
+})
+
+test('repository tracks no executable files or PRD file', () => {
+  const output = execFileSync('git', ['ls-files', '-s'], { encoding: 'utf8' })
+  const lines = output.split('\n').filter(Boolean)
+  assert.deepEqual(
+    lines.filter((line) => line.startsWith('100755')),
+    [],
+  )
+  const files = lines.map((line) => line.split('\t')[1])
+  assert.equal(files.includes('PRD.md'), false)
 })
 
 test('repository automation config, docs site, and package scripts exist', async () => {

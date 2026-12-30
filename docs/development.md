@@ -23,7 +23,7 @@ npm run dsh:smoke
 npm run check
 ```
 
-Use `--legacy-peer-deps` with `npm install` when adding dependencies because TypeScript 7 conflicts with the TypeScript ESLint peer range.
+TypeScript `6.0.3` is pinned so `typescript-eslint` uses the TypeScript 6 API while `tsc` builds the project.
 
 `npm run dsh:smoke` packs the tarball, adds it to a real DSH profile in a temporary `DSH_HOME`, and checks that `dsh --profile ci --dump-config` contains `# == dsh-stark-solution`.
 
@@ -44,7 +44,7 @@ Use `--legacy-peer-deps` with `npm install` when adding dependencies because Typ
 - `stark_proof` requires one-shot approval; CLI use is operator-invoked and does not ask DSH for approval.
 - Test execution uses the current operating-system account; Git worktrees are not a security sandbox.
 - Cleanup failure always yields `error` with `cleanup-failed`; a `verified` verdict is never reported if cleanup failed.
-- The product requirements are tracked in [PRD.md](../PRD.md) in this repository.
+- Behavior and scope decisions are documented in `README.md`, `CHANGELOG.md`, and `docs/`.
 
 ## Support policy
 
