@@ -36,7 +36,8 @@ const PROVE_HELP = `Usage:
                     [--control-run] [--isolation-check] [--keep-logs]
                     [--out FILE] [--out-dir DIR] [--format json|markdown|ctrf|junit]
 
---test accepts "file.test.mjs" or "file.test.mjs#test name".
+--test accepts "file.test.mjs" or "file.test.mjs#test name". --also-run adds pass-to-pass context selections.
+Built-in profiles: node-test, pytest, vitest, jest, go-test (JUnit XML adapters).
 Profiles are built-in adapter ids or a JSON file with { "adapter": "node-test", ... }.
 Test code runs with your OS permissions; worktrees are not a sandbox.
 `

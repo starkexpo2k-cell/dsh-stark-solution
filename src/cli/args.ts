@@ -34,6 +34,7 @@ const VALUE_OPTIONS = new Set([
   '--base',
   '--candidate',
   '--test',
+  '--also-run',
   '--profile',
   '--dependency-policy',
   '--repeats',
@@ -94,6 +95,7 @@ export function parseProveArgs(args: readonly string[]): ProveArgs {
         values.candidateCommit = value
         break
       case '--test':
+      case '--also-run':
         values.tests.push(parseTestSpec(value))
         break
       case '--profile':

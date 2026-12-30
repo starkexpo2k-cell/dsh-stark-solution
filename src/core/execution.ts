@@ -53,9 +53,12 @@ export async function runPlan({
     ? join(logsDir, `${side}-${index}-${plan.id.replace(/[^a-z0-9_-]/gi, '_')}.ndjson`)
     : null
   const env = buildEnvironment(plan, reportFile)
+  const argv = reportFile
+    ? plan.argv.map((part) => part.replaceAll('{REPORT_FILE}', reportFile))
+    : [...plan.argv]
   let result
   try {
-    result = await runProcess(plan.executable, plan.argv, {
+    result = await runProcess(plan.executable, argv, {
       cwd: worktreePath,
       env,
       signal,
