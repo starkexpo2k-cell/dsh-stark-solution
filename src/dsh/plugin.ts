@@ -7,6 +7,7 @@ import type { ProofReport } from '../core/report.js'
 import type { ResolvedProofInput } from '../core/types.js'
 import { writeDefaultToolReport } from '../core/writer.js'
 import { buildApprovalRequest, outcomeToReasonCode } from './approval.js'
+import { locale } from './locale.js'
 import {
   BACKGROUND_SCHEMA,
   blockedToolResult,
@@ -87,7 +88,10 @@ export const STARK_PROOF_PARAMETERS = {
         },
       },
     },
-    profile: { type: 'string', description: 'Built-in profile id (default "node-test") or path to a profile JSON file.' },
+    profile: {
+      type: 'string',
+      description: 'Built-in profile id (default "node-test") or path to a profile JSON file.',
+    },
     dependencyPolicy: {
       type: 'string',
       enum: ['none', 'link-primary', 'approved-setup'],
@@ -108,7 +112,8 @@ export const STARK_PROOF_PARAMETERS = {
 export function apply(ctx: PluginContextLike): void {
   const tool = createStarkProofTool({
     approval: ctx.approval,
-    getJobs: () => ctx.jobs ?? (typeof ctx.get === 'function' ? ctx.get('jobs') as JobsServiceLike | undefined : undefined),
+    getJobs: () =>
+      ctx.jobs ?? (typeof ctx.get === 'function' ? (ctx.get('jobs') as JobsServiceLike | undefined) : undefined),
   })
   const dispose = ctx.tools.register(tool)
   if (typeof ctx.effect === 'function' && typeof dispose === 'function') {
@@ -119,14 +124,12 @@ export function apply(ctx: PluginContextLike): void {
 export function createStarkProofTool(options: CreateStarkProofToolOptions): Record<string, unknown> {
   const proofRunner = options.proofRunner ?? runProof
   const reportWriter = options.reportWriter ?? writeDefaultToolReport
-  const now = options.now ?? (() => new Date())
 
   return {
     name: TOOL_NAME,
     description:
-      'StarkProof compares an explicitly selected regression test on two immutable Git commits in disposable worktrees. '
-      + 'Returns verified only when the selected test fails on base and passes on candidate with no invalidating setup, collection, timeout, or classification error. '
-      + 'It never proves whole-patch correctness, never installs dependencies silently, and requires one-shot user approval before running repository code.',
+      locale.toolDescription ??
+      'StarkProof compares an explicitly selected regression test on two immutable Git commits in disposable worktrees. Returns verified only when the selected test fails on base and passes on candidate with no invalidating setup, collection, timeout, or classification error. It never proves whole-patch correctness, never installs dependencies silently, and requires one-shot user approval before running repository code.',
     parameters: STARK_PROOF_PARAMETERS,
     output: {
       schema: OUTPUT_SCHEMA,
@@ -135,9 +138,19 @@ export function createStarkProofTool(options: CreateStarkProofToolOptions): Reco
     timeoutMs: 1_200_000,
     async execute(args: unknown, exec?: ToolExecutionLike): Promise<StarkToolResult> {
       const startedAt = Date.now()
-      const backgroundRequested = Boolean(args && typeof args === 'object' && !Array.isArray(args) && (args as Record<string, unknown>).background === true)
+      const backgroundRequested = Boolean(
+        args &&
+        typeof args === 'object' &&
+        !Array.isArray(args) &&
+        (args as Record<string, unknown>).background === true,
+      )
       let coreArgs = args
-      if (args && typeof args === 'object' && !Array.isArray(args) && 'background' in (args as Record<string, unknown>)) {
+      if (
+        args &&
+        typeof args === 'object' &&
+        !Array.isArray(args) &&
+        'background' in (args as Record<string, unknown>)
+      ) {
         coreArgs = { ...(args as Record<string, unknown>) }
         delete (coreArgs as Record<string, unknown>).background
       }
@@ -145,7 +158,8 @@ export function createStarkProofTool(options: CreateStarkProofToolOptions): Reco
       try {
         request = validateProofInput(coreArgs)
       } catch (error) {
-        if (error instanceof InputError) return blockedToolResult('invalid-input', error.message, Date.now() - startedAt)
+        if (error instanceof InputError)
+          return blockedToolResult('invalid-input', error.message, Date.now() - startedAt)
         throw error
       }
 
@@ -168,7 +182,11 @@ export function createStarkProofTool(options: CreateStarkProofToolOptions): Reco
       }
 
       if (!exec?.agent) {
-        return blockedToolResult('approval-unavailable', 'StarkProof requires an active DSH agent turn for one-shot approval.', Date.now() - startedAt)
+        return blockedToolResult(
+          'approval-unavailable',
+          'StarkProof requires an active DSH agent turn for one-shot approval.',
+          Date.now() - startedAt,
+        )
       }
       const approvalRequest = buildApprovalRequest({
         request,
@@ -264,5 +282,6 @@ function startBackgroundJob({
   return String(jobs.start(spec))
 }
 
-export { RESULT_SCHEMA, BACKGROUND_SCHEMA, OUTPUT_SCHEMA, previewProof }
+import { presentationMeta as meta } from './presentation-meta.js'
+export { RESULT_SCHEMA, BACKGROUND_SCHEMA, OUTPUT_SCHEMA, previewProof, meta as presentationMeta }
 export type { ToolProofResult }

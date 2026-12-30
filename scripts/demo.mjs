@@ -24,8 +24,16 @@ try {
   const candidate = (await git(['rev-parse', 'HEAD'])).stdout.trim()
   const cli = join(root, 'bin', 'stark-proof.mjs')
   const { stdout } = await exec(process.execPath, [
-    cli, 'prove', '--repo', work, '--base', base, '--candidate', candidate,
-    '--test', 'test/calculator.test.mjs#add returns the sum',
+    cli,
+    'prove',
+    '--repo',
+    work,
+    '--base',
+    base,
+    '--candidate',
+    candidate,
+    '--test',
+    'test/calculator.test.mjs#add returns the sum',
   ])
   const report = JSON.parse(stdout)
   process.stdout.write(`${report.verdict}: ${report.reasons.map((reason) => reason.code).join(', ')}\n`)

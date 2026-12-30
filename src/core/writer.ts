@@ -24,9 +24,12 @@ export async function writeDefaultToolReport(report: ProofReport): Promise<strin
   return writeReportFile(report, join(directory, defaultReportFileName(report)))
 }
 
-export async function writeReportToDirectory(report: ProofReport, directory: string, format: 'json' | 'markdown' = 'json'): Promise<string> {
-  const fileName = format === 'markdown'
-    ? defaultReportFileName(report).replace(/\.json$/, '.md')
-    : defaultReportFileName(report)
+export async function writeReportToDirectory(
+  report: ProofReport,
+  directory: string,
+  format: 'json' | 'markdown' = 'json',
+): Promise<string> {
+  const fileName =
+    format === 'markdown' ? defaultReportFileName(report).replace(/\.json$/, '.md') : defaultReportFileName(report)
   return writeReportFile(report, join(directory, fileName))
 }

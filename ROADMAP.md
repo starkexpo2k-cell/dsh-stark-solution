@@ -1,29 +1,41 @@
 # Roadmap
 
-Versions and scope follow the PRD milestones.
+Versions and scope follow the PRD milestones. All code, tests, fixtures, workflows, and documentation work that can be done from this repository is implemented for 1.0.0.
 
-## 0.2.0-rc.1 (M0) - current
+## 1.0.0 (M0-M5) - current
 
-Core contract, Node.js adapter, CLI, report v2, DSH plugin, fixture corpus, pack and DSH smoke.
+- M0: TypeScript ESM core, overlay and hashes, verdict module, report v2 and frozen schema, file output, node:test adapter v2, test-ID selection, blocked/error codes, Node floor, exit codes, worktree cleanup, package root export `./lib/index.js`, demo, 28-fixture corpus F01-F28, full CI matrix.
+- M1: property tests, redaction coverage, background jobs, runtime locale loading, CLI config, reason-code handbook, VitePress docs site, Pages workflow, release automation, threat model, troubleshooting, compatibility matrix.
+- M2: separate `pytest-junit-v1`, `vitest-json-v1`, `jest-json-v1`, `go-test-json-v1` adapters, exit code 5 and collection errors, dependency policies, infrastructure diff check, `--also-run`, 18-fixture corpus per adapter, adapter template and `new-adapter` script.
+- M3: format-1 market index validated with `parseMarketIndex`, runtime locale meta, icon, Chinese docs, release notes configuration.
+- M4: hunk-revert and language operator mutants, PRD mutation status vocabulary, Stryker setup and mutation threshold, coverage thresholds, 100% branch gate on verdict.
+- M5: schema freeze hash, MCP server, hook scripts and recipes, DSH-Go tool card, SARIF export, repository lock, widened selection provenance, no-network invariant test.
 
-## 0.2.0 (M1)
-
-Property-based tests, expanded redaction coverage, background job tests, English locale, config documentation, reason-code handbook, documentation site, release automation.
-
-## 0.3.0 (M2)
-
-JUnit XML parsing and pytest, Vitest, Jest, and Go adapters; dependency policies; test-infrastructure diff handling; `--also-run` pass-to-pass context; adapter documentation and template.
-
-## 0.4.0 (M3)
-
-Market metadata (`icon.svg`, `index.json`, `plugins.txt`), Simplified Chinese docs, release notes.
-
-## 0.5.0 (M4)
+## 0.5.0 (M4) - released
 
 `stark-proof mutate` for test-strength auditing. Mutations never change the P0 verdict; weak tests are reported separately.
 
-## 1.0.0 (M5)
+## 0.4.0 (M3) - released
 
-Schema freeze, MCP stdio server (`stark-proof mcp --allow-unattended`), hook examples, DSH Go presentation meta, SARIF export.
+Market metadata (`icon.svg`, `index.json`, `plugins.txt`), Simplified Chinese docs, release notes.
 
-Items that need external accounts or maintainers (npm publishing, marketplace listing, branch protection) are tracked separately and cannot be completed from this repository alone.
+## 0.3.0 (M2) - released
+
+JUnit XML parsing and built-in profiles, `{REPORT_FILE}` substitution, custom profile guides, infrastructure config diff detection, `--also-run`.
+
+## 0.2.0 (M1) - released
+
+Property-based tests, redaction coverage, background jobs, English locale, configuration guide, reason-code handbook, docs checks, release automation.
+
+## 0.2.0-rc.1 (M0) - released
+
+Core contract, Node.js adapter, CLI, report v2, DSH plugin, fixture corpus, pack and DSH smoke.
+
+## Pending external actions
+
+These need accounts, repository settings, or maintainers outside this repository and cannot be completed by code changes:
+
+- Publish the package to npm and enable a tag release so provenance, SBOM, and checksums exist on a real release.
+- Enable GitHub Pages from the `Pages` workflow, configure the repository ruleset that requires the CI and DSH checks, enable merge queue and private vulnerability reporting, and add a second maintainer or organization.
+- Listing in `awesome-dsh-plugin` and the DSH-Go market, and the DSH-Go checklist review.
+- Verify live Scorecard score >= 8 and the >= 5 good-first issues after those are created on GitHub.

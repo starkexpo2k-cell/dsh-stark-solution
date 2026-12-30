@@ -4,7 +4,16 @@ import { listAdapters } from '../adapters/index.js'
 import { exitCodeForVerdict, InputError, validateProofInput } from '../core/contract.js'
 import { runProof } from '../core/proof.js'
 import { renderMutationMarkdown, runMutate } from '../core/mutate.js'
-import { renderCtrf, renderJunit, renderReportJson, renderReportMarkdown, type ProofReport } from '../core/report.js'
+import {
+  renderCtrf,
+  renderJunit,
+  renderReportJson,
+  renderReportMarkdown,
+  renderSarif,
+  type ProofReport,
+} from '../core/report.js'
+import { runMcpServer } from '../mcp/server.js'
+import { readFileSync } from 'node:fs'
 import { readSchemaText } from '../core/schema.js'
 import { writeReportToDirectory } from '../core/writer.js'
 import { assertKnownCliInput, effectiveFormat, mergeProveArgsWithConfig, parseProveArgs, UsageError } from './args.js'
@@ -17,7 +26,7 @@ Usage:
                     [--profile ID|FILE] [--dependency-policy none|link-primary|approved-setup]
                     [--repeats 1-5] [--timeout-ms MILLISECONDS] [--strict-assertions]
                     [--control-run] [--isolation-check] [--keep-logs]
-                    [--out FILE] [--out-dir DIR] [--format json|markdown|ctrf|junit]
+                    [--out FILE] [--out-dir DIR] [--format json|markdown|ctrf|junit|sarif]
   stark-proof schema [--version 2]
   stark-proof explain REPORT.json
   stark-proof adapters
@@ -35,7 +44,7 @@ const PROVE_HELP = `Usage:
                     [--profile ID|FILE] [--dependency-policy none|link-primary|approved-setup]
                     [--repeats 1-5] [--timeout-ms MILLISECONDS] [--strict-assertions]
                     [--control-run] [--isolation-check] [--keep-logs]
-                    [--out FILE] [--out-dir DIR] [--format json|markdown|ctrf|junit]
+                    [--out FILE] [--out-dir DIR] [--format json|markdown|ctrf|junit|sarif]
 
 --test accepts "file.test.mjs" or "file.test.mjs#test name". --also-run adds pass-to-pass context selections.
 Built-in profiles: node-test, pytest, vitest, jest, go-test (JUnit XML adapters).
@@ -43,10 +52,11 @@ Profiles are built-in adapter ids or a JSON file with { "adapter": "node-test", 
 Test code runs with your OS permissions; worktrees are not a sandbox.
 `
 
-export function renderReport(report: ProofReport, format: 'json' | 'markdown' | 'ctrf' | 'junit'): string {
+export function renderReport(report: ProofReport, format: 'json' | 'markdown' | 'ctrf' | 'junit' | 'sarif'): string {
   if (format === 'markdown') return renderReportMarkdown(report)
   if (format === 'ctrf') return `${JSON.stringify(renderCtrf(report), null, 2)}\n`
   if (format === 'junit') return renderJunit(report)
+  if (format === 'sarif') return renderSarif(report)
   return renderReportJson(report)
 }
 
@@ -94,17 +104,21 @@ async function explain(args: readonly string[]): Promise<void> {
   if (!report || typeof report !== 'object' || typeof report.verdict !== 'string' || !Array.isArray(report.reasons)) {
     throw new UsageError('The file does not look like a StarkProof report.')
   }
-  process.stdout.write(renderReportMarkdown({
-    ...report,
-    warnings: Array.isArray(report.warnings) ? report.warnings : [],
-    tests: Array.isArray(report.tests) ? report.tests : [],
-    testOverlay: report.testOverlay && Array.isArray(report.testOverlay.files)
-      ? report.testOverlay
-      : { mode: 'candidate-to-base', files: [] },
-    cleanup: report.cleanup && Array.isArray(report.cleanup.errors)
-      ? report.cleanup
-      : { worktreesRemoved: false, errors: [] },
-  }))
+  process.stdout.write(
+    renderReportMarkdown({
+      ...report,
+      warnings: Array.isArray(report.warnings) ? report.warnings : [],
+      tests: Array.isArray(report.tests) ? report.tests : [],
+      testOverlay:
+        report.testOverlay && Array.isArray(report.testOverlay.files)
+          ? report.testOverlay
+          : { mode: 'candidate-to-base', files: [] },
+      cleanup:
+        report.cleanup && Array.isArray(report.cleanup.errors)
+          ? report.cleanup
+          : { worktreesRemoved: false, errors: [] },
+    }),
+  )
 }
 
 async function schema(args: readonly string[]): Promise<void> {
@@ -121,7 +135,10 @@ async function schema(args: readonly string[]): Promise<void> {
   process.stdout.write(await readSchemaText())
 }
 
-export function renderMutationReport(report: import('../core/mutate.js').MutationReport, format: 'json' | 'markdown'): string {
+export function renderMutationReport(
+  report: import('../core/mutate.js').MutationReport,
+  format: 'json' | 'markdown',
+): string {
   if (format === 'markdown') return renderMutationMarkdown(report)
   return `${JSON.stringify(report, null, 2)}\n`
 }
@@ -148,9 +165,15 @@ async function mutate(args: readonly string[]): Promise<void> {
       return value
     }
     switch (option) {
-      case '--repo': repoPath = next(); break
-      case '--base': baseCommit = next(); break
-      case '--candidate': candidateCommit = next(); break
+      case '--repo':
+        repoPath = next()
+        break
+      case '--base':
+        baseCommit = next()
+        break
+      case '--candidate':
+        candidateCommit = next()
+        break
       case '--test':
       case '--also-run': {
         const value = next()
@@ -159,33 +182,70 @@ async function mutate(args: readonly string[]): Promise<void> {
         else tests.push({ file: value.slice(0, hash), id: value.slice(hash + 1).trim() })
         break
       }
-      case '--max-mutants': maxMutants = Number(next()); break
-      case '--time-budget-ms': timeBudgetMs = Number(next()); break
-      case '--format': format = next(); break
-      case '--profile': profile = next(); break
-      case '--timeout-ms': timeoutMs = Number(next()); break
-      case '--repeats': repeats = Number(next()); break
-      case '--dependency-policy': dependencyPolicy = next(); break
-      case '--strict-assertions': strictAssertions = true; break
-      default: throw new UsageError(`Unknown option for mutate: ${option}`)
+      case '--max-mutants':
+        maxMutants = Number(next())
+        break
+      case '--time-budget-ms':
+        timeBudgetMs = Number(next())
+        break
+      case '--format':
+        format = next()
+        break
+      case '--profile':
+        profile = next()
+        break
+      case '--timeout-ms':
+        timeoutMs = Number(next())
+        break
+      case '--repeats':
+        repeats = Number(next())
+        break
+      case '--dependency-policy':
+        dependencyPolicy = next()
+        break
+      case '--strict-assertions':
+        strictAssertions = true
+        break
+      default:
+        throw new UsageError(`Unknown option for mutate: ${option}`)
     }
   }
   if (!repoPath || !baseCommit || !candidateCommit || tests.length === 0) {
     throw new UsageError('mutate requires --repo, --base, --candidate, and at least one --test.')
   }
   if (format !== 'json' && format !== 'markdown') throw new UsageError('mutate --format must be json or markdown.')
-  const report = await runMutate({
-    repoPath, baseCommit, candidateCommit, tests,
-    ...(profile !== undefined ? { profile } : {}),
-    ...(timeoutMs !== undefined ? { timeoutMs } : {}),
-    ...(repeats !== undefined ? { repeats } : {}),
-    ...(dependencyPolicy !== undefined ? { dependencyPolicy } : {}),
-    ...(strictAssertions !== undefined ? { strictAssertions } : {}),
-  }, { maxMutants, timeBudgetMs })
+  const report = await runMutate(
+    {
+      repoPath,
+      baseCommit,
+      candidateCommit,
+      tests,
+      ...(profile !== undefined ? { profile } : {}),
+      ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+      ...(repeats !== undefined ? { repeats } : {}),
+      ...(dependencyPolicy !== undefined ? { dependencyPolicy } : {}),
+      ...(strictAssertions !== undefined ? { strictAssertions } : {}),
+    },
+    { maxMutants, timeBudgetMs },
+  )
   process.stdout.write(renderMutationReport(report, format))
   if (report.cleanup.errors.length > 0) process.exitCode = 4
   else if (report.summary.survived > 0 || report.weakTests.length > 0) process.exitCode = 1
   else process.exitCode = 0
+}
+
+async function mcp(args: readonly string[]): Promise<void> {
+  if (!args.includes('--allow-unattended')) {
+    throw new UsageError('mcp requires --allow-unattended to confirm unattended execution without DSH approval.')
+  }
+  let version = '1.0.0'
+  try {
+    const pkg = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'))
+    if (typeof pkg.version === 'string') version = pkg.version
+  } catch {
+    // Keep the fallback version when package.json is unavailable.
+  }
+  await runMcpServer({ version })
 }
 
 function adapters(): void {
@@ -223,6 +283,10 @@ export async function main(argv: readonly string[]): Promise<void> {
     }
     if (first === 'mutate') {
       await mutate(argv.slice(1))
+      return
+    }
+    if (first === 'mcp') {
+      await mcp(argv.slice(1))
       return
     }
     if (first.startsWith('-')) {

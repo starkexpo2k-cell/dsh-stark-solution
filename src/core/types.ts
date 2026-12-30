@@ -33,14 +33,7 @@ export interface ResolvedProofInput {
   readonly outputDir?: string
 }
 
-export type TestStatus =
-  | 'passed'
-  | 'failed'
-  | 'errored'
-  | 'timeout'
-  | 'skipped'
-  | 'aborted'
-  | 'not-run'
+export type TestStatus = 'passed' | 'failed' | 'errored' | 'timeout' | 'skipped' | 'aborted' | 'not-run'
 
 export type FailureKind = 'assertion' | 'exception'
 
@@ -59,20 +52,10 @@ export type ConditionCode =
   | 'ambiguous-test-id'
 
 export type WarningCode =
-  | 'candidate-modifies-existing-test'
-  | 'self-authored-test'
-  | 'slow-test'
-  | 'untested-diff'
-  | 'in-run-retry-configured'
+  'candidate-modifies-existing-test' | 'self-authored-test' | 'slow-test' | 'untested-diff' | 'in-run-retry-configured'
 
 export type Transition =
-  | 'fail-to-pass'
-  | 'pass-to-pass'
-  | 'fail-to-fail'
-  | 'pass-to-fail'
-  | 'skipped'
-  | 'not-run'
-  | 'other'
+  'fail-to-pass' | 'pass-to-pass' | 'fail-to-fail' | 'pass-to-fail' | 'skipped' | 'not-run' | 'other'
 
 export interface TestObservation {
   file: string

@@ -3,7 +3,7 @@ import type { DependencyPolicy, ResolvedProofInput, TestSelection } from './type
 export const REPORT_SCHEMA_VERSION = 2
 export const SCHEMA_URL = 'https://starkexpo2k-cell.github.io/dsh-stark-solution/schema/stark-proof-v2.json'
 export const TOOL_NAME = 'starkproof'
-export const TOOL_VERSION = '0.2.0-rc.1'
+export const TOOL_VERSION = '1.0.0'
 
 const COMMIT_PATTERN = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i
 export const MAX_TEST_FILES = 20
@@ -43,11 +43,11 @@ export class InputError extends Error {
 
 function validateRelativePath(value: unknown, label: string): string {
   if (
-    typeof value !== 'string'
-    || value.trim() === ''
-    || value.length > 512
-    || value.includes('\0')
-    || value.includes('\\')
+    typeof value !== 'string' ||
+    value.trim() === '' ||
+    value.length > 512 ||
+    value.includes('\0') ||
+    value.includes('\\')
   ) {
     throw new InputError(`${label} must be a non-empty relative POSIX path of at most 512 characters.`)
   }
@@ -75,7 +75,12 @@ function validateTests(value: unknown): TestSelection[] {
     const file = validateRelativePath(record.file, 'Every test path')
     let id: string | undefined
     if (record.id !== undefined) {
-      if (typeof record.id !== 'string' || record.id.trim() === '' || record.id.length > 512 || record.id.includes('\0')) {
+      if (
+        typeof record.id !== 'string' ||
+        record.id.trim() === '' ||
+        record.id.length > 512 ||
+        record.id.includes('\0')
+      ) {
         throw new InputError('Every test id must be a non-empty string of at most 512 characters.')
       }
       id = record.id.trim()
@@ -152,7 +157,11 @@ export function validateProofInput(input: unknown): ResolvedProofInput {
   if (!Number.isInteger(repeats) || (repeats as number) < 1 || (repeats as number) > MAX_REPEATS) {
     throw new InputError(`repeats must be an integer from 1 to ${MAX_REPEATS}.`)
   }
-  if (!Number.isInteger(timeoutMs) || (timeoutMs as number) < MIN_TIMEOUT_MS || (timeoutMs as number) > MAX_TIMEOUT_MS) {
+  if (
+    !Number.isInteger(timeoutMs) ||
+    (timeoutMs as number) < MIN_TIMEOUT_MS ||
+    (timeoutMs as number) > MAX_TIMEOUT_MS
+  ) {
     throw new InputError(`timeoutMs must be an integer from ${MIN_TIMEOUT_MS} to ${MAX_TIMEOUT_MS}.`)
   }
   if (typeof strictAssertions !== 'boolean') throw new InputError('strictAssertions must be a boolean.')

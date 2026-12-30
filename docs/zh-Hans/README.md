@@ -19,14 +19,13 @@
 要求 Node.js `^24.22.3 || >=26.13.1`、Git；DSH 插件要求 DSH `>=0.4.0-rc.2 <0.5.0-0`。
 
 ```sh
-npm install -g .
-stark-proof --help
+npx --yes -p dsh-stark-solution stark-proof --help
 ```
 
 ### DSH 插件
 
 ```sh
-dsh plugin --profile demo add github:starkexpo2k-cell/dsh-stark-solution
+dsh plugin --profile demo add dsh-stark-solution
 dsh --profile demo --dump-config
 ```
 
@@ -39,7 +38,9 @@ stark-proof prove --repo . --base <基准SHA> --candidate <候选SHA> \
   --test test/regression.test.mjs --test 'test/unit.test.mjs#测试名称'
 ```
 
-支持 `--format json|markdown|ctrf|junit`、`--out`、`--out-dir`、`--timeout-ms`、`--repeats`、`--strict-assertions`、`--keep-logs`、`--control-run`、`--isolation-check`、`--dependency-policy`、`--profile`、`--also-run`。其他命令：`explain`、`schema --version 2`、`adapters`、`mutate`、`mcp --allow-unattended`。
+支持 `--format json|markdown|ctrf|junit|sarif`、`--out`、`--out-dir`、`--timeout-ms`、`--repeats`、`--strict-assertions`、`--keep-logs`、`--control-run`、`--isolation-check`、`--dependency-policy`、`--profile`、`--also-run`。其他命令：`explain`、`schema --version 2`、`adapters`、`mutate`、`mcp --allow-unattended`。
+
+内置适配器：`node-test-reporter-v2`、`pytest-junit-v1`、`vitest-json-v1`、`jest-json-v1`、`go-test-json-v1`，以及自定义配置使用的 `junit-xml-v1`。
 
 配置优先级：命令行参数 > 仓库 `.stark-solution/config.json` > 用户 `~/.config/stark-proof/config.json` > 内置默认值。
 

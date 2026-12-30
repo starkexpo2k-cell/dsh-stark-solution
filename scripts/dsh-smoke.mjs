@@ -32,7 +32,9 @@ try {
   assert.match(config, /# == dsh-stark-solution/)
   assert.match(config, /name:\s*dsh-stark-solution/)
   assert.match(config, /id:\s*stark-solution/)
-  process.stdout.write('dsh smoke passed: tarball added to profile ci and dump-config contains the stark-solution bundle\n')
+  process.stdout.write(
+    'dsh smoke passed: tarball added to profile ci and dump-config contains the stark-solution bundle\n',
+  )
 } finally {
   await rm(work, { recursive: true, force: true })
 }

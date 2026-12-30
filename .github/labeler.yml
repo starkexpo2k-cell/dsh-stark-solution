@@ -1,0 +1,18 @@
+core:
+  - changed-files:
+      - any-glob-to-any-file: ['src/core/**', 'src/adapters/**']
+dsh:
+  - changed-files:
+      - any-glob-to-any-file: ['src/dsh/**', 'locale/**', 'cordis.patch.yml']
+docs:
+  - changed-files:
+      - any-glob-to-any-file: ['docs/**', 'README.md', 'CHANGELOG.md']
+ci:
+  - changed-files:
+      - any-glob-to-any-file: ['.github/**', 'scripts/**']
+fixtures:
+  - changed-files:
+      - any-glob-to-any-file: ['tests/fixtures/**', 'scripts/gen-fixtures.mjs']
+market:
+  - changed-files:
+      - any-glob-to-any-file: ['market/**', 'icon.svg']

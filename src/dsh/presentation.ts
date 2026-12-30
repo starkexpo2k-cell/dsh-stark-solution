@@ -1,4 +1,5 @@
 import { redactText } from '../core/redact.js'
+import { formatLocale, locale } from './locale.js'
 import { reasonMessage, type ReasonCode } from '../core/reasons.js'
 import type { ProofReport, SideReport } from '../core/report.js'
 import type { Verdict } from '../core/types.js'
@@ -91,13 +92,8 @@ function describeSide(side: SideReport): string {
   return side.status
 }
 
-export function toToolResult(
-  report: ProofReport,
-  reportPath: string | null,
-  durationMs?: number,
-): ToolProofResult {
-  const computedDuration = durationMs
-    ?? ((report.runs.base?.durationMs ?? 0) + (report.runs.candidate?.durationMs ?? 0))
+export function toToolResult(report: ProofReport, reportPath: string | null, durationMs?: number): ToolProofResult {
+  const computedDuration = durationMs ?? (report.runs.base?.durationMs ?? 0) + (report.runs.candidate?.durationMs ?? 0)
   return {
     verdict: report.verdict,
     reasons: report.reasons.map((reason) => ({
@@ -121,11 +117,7 @@ export function toToolResult(
   }
 }
 
-export function blockedToolResult(
-  code: ReasonCode,
-  detail?: string,
-  durationMs = 0,
-): ToolProofResult {
+export function blockedToolResult(code: ReasonCode, detail?: string, durationMs = 0): ToolProofResult {
   return {
     verdict: 'blocked',
     reasons: [{ code, message: redactText(reasonMessage(code, detail)) }],
@@ -150,29 +142,31 @@ export function errorToolResult(detail?: string, durationMs = 0): ToolProofResul
 export function renderToolResult(_args: unknown, value: unknown): Array<{ type: 'text'; text: string }> {
   try {
     if (!value || typeof value !== 'object') {
-      return [{ type: 'text', text: 'StarkProof result unavailable.' }]
+      return [{ type: 'text', text: locale.resultUnavailable }]
     }
     const record = value as Record<string, unknown>
     if (record.kind === 'background' && typeof record.jobId === 'string') {
-      return [{ type: 'text', text: `StarkProof started in background (job ${record.jobId}). Read the job result for the verdict.` }]
+      return [{ type: 'text', text: formatLocale(locale.backgroundStarted, { jobId: record.jobId }) }]
     }
     if (typeof record.verdict !== 'string') {
-      return [{ type: 'text', text: 'StarkProof result unavailable.' }]
+      return [{ type: 'text', text: locale.resultUnavailable }]
     }
-    const lines: string[] = [`StarkProof verdict: ${record.verdict}`]
-    const reasons = Array.isArray(record.reasons) ? record.reasons as Array<Record<string, unknown>> : []
+    const lines: string[] = [formatLocale(locale.verdictLabel, { verdict: record.verdict })]
+    const reasons = Array.isArray(record.reasons) ? (record.reasons as Array<Record<string, unknown>>) : []
     for (const reason of reasons) {
       lines.push(`- ${String(reason.code ?? '')}: ${String(reason.message ?? '')}`)
     }
-    const transitions = Array.isArray(record.transitions) ? record.transitions as Array<Record<string, unknown>> : []
+    const transitions = Array.isArray(record.transitions) ? (record.transitions as Array<Record<string, unknown>>) : []
     if (transitions.length > 0) {
       lines.push('')
       lines.push('Selected tests:')
       for (const entry of transitions) {
-        lines.push(`- ${String(entry.file ?? '')}#${String(entry.id ?? '')}: ${String(entry.base ?? '')} -> ${String(entry.candidate ?? '')} (${String(entry.transition ?? '')})`)
+        lines.push(
+          `- ${String(entry.file ?? '')}#${String(entry.id ?? '')}: ${String(entry.base ?? '')} -> ${String(entry.candidate ?? '')} (${String(entry.transition ?? '')})`,
+        )
       }
     }
-    const warnings = Array.isArray(record.warnings) ? record.warnings as unknown[] : []
+    const warnings = Array.isArray(record.warnings) ? (record.warnings as unknown[]) : []
     if (warnings.length > 0) {
       lines.push('')
       lines.push(`Warnings: ${warnings.map(String).join(', ')}`)
@@ -182,9 +176,9 @@ export function renderToolResult(_args: unknown, value: unknown): Array<{ type: 
       lines.push(`Report: ${record.reportPath}`)
     }
     lines.push('')
-    lines.push('This covers only the selected tests, not whole-patch correctness.')
+    lines.push(locale.scopeReminder)
     return [{ type: 'text', text: lines.join('\n') }]
   } catch {
-    return [{ type: 'text', text: 'StarkProof result unavailable.' }]
+    return [{ type: 'text', text: locale.resultUnavailable }]
   }
 }

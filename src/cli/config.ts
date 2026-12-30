@@ -11,7 +11,7 @@ export interface CliConfig {
   repeats?: number
   strictAssertions?: boolean
   keepLogs?: boolean
-  format?: 'json' | 'markdown' | 'ctrf' | 'junit'
+  format?: 'json' | 'markdown' | 'ctrf' | 'junit' | 'sarif'
   outDir?: string
 }
 
@@ -58,7 +58,8 @@ async function readConfigFile(path: string, required: boolean): Promise<CliConfi
     if (!CONFIG_KEYS.has(key)) throw new InputError(`Config file ${path} contains an unsupported field: ${key}`)
     switch (key) {
       case 'profile':
-        if (typeof value !== 'string' || value.trim() === '') throw new InputError(`Config ${key} must be a non-empty string.`)
+        if (typeof value !== 'string' || value.trim() === '')
+          throw new InputError(`Config ${key} must be a non-empty string.`)
         result.profile = value
         break
       case 'dependencyPolicy':
@@ -68,11 +69,13 @@ async function readConfigFile(path: string, required: boolean): Promise<CliConfi
         result.dependencyPolicy = value
         break
       case 'timeoutMs':
-        if (typeof value !== 'number' || !Number.isInteger(value)) throw new InputError('Config timeoutMs must be an integer.')
+        if (typeof value !== 'number' || !Number.isInteger(value))
+          throw new InputError('Config timeoutMs must be an integer.')
         result.timeoutMs = value
         break
       case 'repeats':
-        if (typeof value !== 'number' || !Number.isInteger(value)) throw new InputError('Config repeats must be an integer.')
+        if (typeof value !== 'number' || !Number.isInteger(value))
+          throw new InputError('Config repeats must be an integer.')
         result.repeats = value
         break
       case 'strictAssertions':
@@ -84,13 +87,14 @@ async function readConfigFile(path: string, required: boolean): Promise<CliConfi
         result.keepLogs = value
         break
       case 'format':
-        if (value !== 'json' && value !== 'markdown' && value !== 'ctrf' && value !== 'junit') {
-          throw new InputError('Config format must be json, markdown, ctrf, or junit.')
+        if (value !== 'json' && value !== 'markdown' && value !== 'ctrf' && value !== 'junit' && value !== 'sarif') {
+          throw new InputError('Config format must be json, markdown, ctrf, junit, or sarif.')
         }
         result.format = value
         break
       case 'outDir':
-        if (typeof value !== 'string' || value.length === 0) throw new InputError('Config outDir must be a non-empty string.')
+        if (typeof value !== 'string' || value.length === 0)
+          throw new InputError('Config outDir must be a non-empty string.')
         result.outDir = value
         break
       default:

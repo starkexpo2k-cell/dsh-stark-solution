@@ -1,6 +1,12 @@
 {
   "locale": "en",
+  "meta": {
+    "title": "Stark Solution",
+    "description": "StarkProof: local-first regression proof for coding agents and DeepSeek Harness. Verifies selected tests on two immutable commits in disposable worktrees.",
+    "detail": "StarkProof compares an explicitly selected regression test on a base commit and a candidate commit. It returns verified only when the test fails on base and passes on candidate with no invalidating setup, collection, timeout, or classification error."
+  },
   "toolName": "stark_proof",
+  "toolDescription": "StarkProof compares an explicitly selected regression test on two immutable Git commits in disposable worktrees. Returns verified only when the selected test fails on base and passes on candidate with no invalidating setup, collection, timeout, or classification error. It never proves whole-patch correctness, never installs dependencies silently, and requires one-shot user approval before running repository code.",
   "displayReason": "Allow StarkProof to run the selected tests in two temporary worktrees?",
   "backgroundStarted": "StarkProof started in background (job {{jobId}}). Read the job result for the verdict.",
   "resultUnavailable": "StarkProof result unavailable.",

@@ -16,15 +16,15 @@ const INFRA_PATTERNS = [
   /(^|\/)pytest\.ini$/,
   /(^|\/)tox\.ini$/,
   /(^|\/)setup\.cfg$/,
+  /(^|\/)pyproject\.toml$/,
+  /(^|\/)go\.mod$/,
+  /(^|\/)go\.sum$/,
+  /(^|\/)package-lock\.json$/,
+  /(^|\/)(pnpm-lock\.yaml|yarn\.lock|requirements\.txt|poetry\.lock)$/,
   /(^|\/)\.mocharc(\.[a-z]+)?$/,
 ]
 
-const DOC_PATTERNS = [
-  /\.(md|markdown|rst|txt)$/i,
-  /(^|\/)LICENSE(\.|$)/i,
-  /^docs\//,
-  /^\.github\//,
-]
+const DOC_PATTERNS = [/\.(md|markdown|rst|txt)$/i, /(^|\/)LICENSE(\.|$)/i, /^docs\//, /^\.github\//]
 
 function normalizePath(path: string): string {
   return path.replaceAll('\\', '/')
@@ -46,10 +46,7 @@ export function isTestFile(path: string, selection: readonly TestSelection[] = [
   return TEST_PATTERNS.some((pattern) => pattern.test(normalized))
 }
 
-export function classifyChange(
-  files: readonly string[],
-  selection: readonly TestSelection[],
-): ChangeSummary {
+export function classifyChange(files: readonly string[], selection: readonly TestSelection[]): ChangeSummary {
   const selectedFiles = new Set(selection.map((entry) => entry.file))
   const production: string[] = []
   const tests: string[] = []

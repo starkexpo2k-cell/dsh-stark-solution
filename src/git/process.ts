@@ -54,13 +54,7 @@ export async function runProcess(
   args: readonly string[],
   options: RunProcessOptions = {},
 ): Promise<ProcessResult> {
-  const {
-    cwd,
-    env = process.env,
-    signal,
-    timeoutMs = 120_000,
-    maxOutputBytes = 1_048_576,
-  } = options
+  const { cwd, env = process.env, signal, timeoutMs = 120_000, maxOutputBytes = 1_048_576 } = options
   if (typeof command !== 'string' || command.length === 0 || !Array.isArray(args)) {
     throw new TypeError('runProcess requires an executable and an argument array.')
   }
@@ -170,10 +164,18 @@ function stopProcessTree(child: ReturnType<typeof spawn>, signal: NodeJS.Signals
           windowsHide: true,
         })
         killer.once('error', () => {
-          try { child.kill(signal) } catch { /* process already gone */ }
+          try {
+            child.kill(signal)
+          } catch {
+            /* process already gone */
+          }
         })
       } catch {
-        try { child.kill(signal) } catch { /* process already gone */ }
+        try {
+          child.kill(signal)
+        } catch {
+          /* process already gone */
+        }
       }
     }
     return
@@ -182,7 +184,11 @@ function stopProcessTree(child: ReturnType<typeof spawn>, signal: NodeJS.Signals
     process.kill(-child.pid, signal)
   } catch (error) {
     if ((error as NodeJS.ErrnoException)?.code !== 'ESRCH') {
-      try { child.kill(signal) } catch { /* process already gone */ }
+      try {
+        child.kill(signal)
+      } catch {
+        /* process already gone */
+      }
     }
   }
 }

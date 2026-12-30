@@ -30,12 +30,20 @@ interface ReporterEvent {
   message?: string
   stack?: string | null
   channel?: string
-  counts?: { tests?: number; passed?: number; failed?: number; cancelled?: number; skipped?: number; todo?: number } | null
+  counts?: {
+    tests?: number
+    passed?: number
+    failed?: number
+    cancelled?: number
+    skipped?: number
+    todo?: number
+  } | null
   success?: boolean
 }
 
 const NODE_ENV_KEYS = ['PATH', 'SystemRoot', 'WINDIR', 'TEMP', 'TMP', 'LANG', 'LC_ALL']
-const DEPENDENCY_PATTERN = /ERR_MODULE_NOT_FOUND|Cannot find package|Cannot find module|ModuleNotFoundError|ERR_PACKAGE_PATH_NOT_EXPORTED/i
+const DEPENDENCY_PATTERN =
+  /ERR_MODULE_NOT_FOUND|Cannot find package|Cannot find module|ModuleNotFoundError|ERR_PACKAGE_PATH_NOT_EXPORTED/i
 const RETRY_PATTERN = /rerunFailure|flakyFailure|# RETRY|Retry #\d|<rerunFailure>/i
 
 export function escapeRegExp(value: string): string {
@@ -51,10 +59,7 @@ function leafOf(id: string): string {
   return parts[parts.length - 1] ?? id
 }
 
-export function buildNodeTestPlans(
-  selection: readonly TestSelection[],
-  profile: CommandProfile,
-): InvocationPlan[] {
+export function buildNodeTestPlans(selection: readonly TestSelection[], profile: CommandProfile): InvocationPlan[] {
   const reporter = reporterPath()
   const executable = profile.executable ?? process.execPath
   const baseArgs = profile.argv ?? ['--test']
@@ -65,7 +70,11 @@ export function buildNodeTestPlans(
   const groups = new Map<string, { pattern?: string; files: Set<string> }>()
   for (const entry of selection) {
     const key = entry.id ? `id:${entry.id}` : 'file'
-    const group = groups.get(key) ?? (entry.id ? { pattern: `^${escapeRegExp(leafOf(entry.id))}$`, files: new Set<string>() } : { files: new Set<string>() })
+    const group =
+      groups.get(key) ??
+      (entry.id
+        ? { pattern: `^${escapeRegExp(leafOf(entry.id))}$`, files: new Set<string>() }
+        : { files: new Set<string>() })
     group.files.add(entry.file)
     groups.set(key, group)
   }
@@ -118,9 +127,8 @@ function observationFromEvent(event: ReporterEvent, file: string, id: string, ra
   observation.status = 'failed'
   const names = [event.errorName, event.causeName]
   const codes = [event.errorCode, event.causeCode]
-  const isAssertion = names.includes('AssertionError')
-    || codes.includes('ERR_ASSERTION')
-    || failureType === 'hookFailed'
+  const isAssertion =
+    names.includes('AssertionError') || codes.includes('ERR_ASSERTION') || failureType === 'hookFailed'
   const kind: FailureKind = isAssertion ? 'assertion' : 'exception'
   observation.failureKind = kind
   return observation
@@ -130,11 +138,7 @@ function dedupe<T>(values: readonly T[]): T[] {
   return [...new Set(values)]
 }
 
-export function parseNodeTestOutput(
-  raw: RawRun,
-  plan: InvocationPlan,
-  selection: readonly TestSelection[],
-): RunResult {
+export function parseNodeTestOutput(raw: RawRun, plan: InvocationPlan, selection: readonly TestSelection[]): RunResult {
   const conditions: ConditionCode[] = []
   const adapter = { id: 'node-test-reporter-v2', version: 1 }
 
@@ -161,7 +165,10 @@ export function parseNodeTestOutput(
     }
   }
 
-  const lines = raw.reportText.split('\n').map((line) => line.trim()).filter((line) => line.length > 0)
+  const lines = raw.reportText
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
   const events: ReporterEvent[] = []
   let malformed = 0
   for (const line of lines) {
@@ -200,7 +207,10 @@ export function parseNodeTestOutput(
     }
   }
 
-  const rawRetryText = `${raw.stdout}\n${raw.stderr}\n${events.filter((event) => event.event === 'diagnostic').map((event) => event.message ?? '').join('\n')}`
+  const rawRetryText = `${raw.stdout}\n${raw.stderr}\n${events
+    .filter((event) => event.event === 'diagnostic')
+    .map((event) => event.message ?? '')
+    .join('\n')}`
   if (RETRY_PATTERN.test(rawRetryText)) conditions.push('in-run-retry')
 
   const pending: TestObservation[] = []
@@ -212,7 +222,9 @@ export function parseNodeTestOutput(
         const fullId = event.classname ? `${event.classname} > ${event.name ?? ''}` : (event.name ?? '')
         return fullId === entry.id || event.name === entry.id
       })
-      const distinct = new Set(matches.map((event) => (event.classname ? `${event.classname} > ${event.name ?? ''}` : (event.name ?? ''))))
+      const distinct = new Set(
+        matches.map((event) => (event.classname ? `${event.classname} > ${event.name ?? ''}` : (event.name ?? ''))),
+      )
       if (distinct.size > 1) {
         conditions.push('ambiguous-test-id')
         pending.push({ file: entry.file, id: entry.id, rawId: entry.id, status: 'not-run' })

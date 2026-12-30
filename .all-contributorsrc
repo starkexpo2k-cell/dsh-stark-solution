@@ -1,0 +1,19 @@
+{
+  "projectName": "dsh-stark-solution",
+  "projectOwner": "starkexpo2k-cell",
+  "repoType": "github",
+  "repoHost": "https://github.com",
+  "files": ["README.md"],
+  "imageSize": 80,
+  "commit": false,
+  "contributors": [
+    {
+      "login": "starkexpo2k-cell",
+      "name": "starkexpo2k-cell",
+      "avatar_url": "https://github.com/starkexpo2k-cell.png",
+      "profile": "https://github.com/starkexpo2k-cell",
+      "contributions": ["code", "doc", "test", "maintenance"]
+    }
+  ],
+  "contributorsPerLine": 7
+}

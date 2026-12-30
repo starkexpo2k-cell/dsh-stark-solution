@@ -1,11 +1,20 @@
 import { cp, mkdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
-import { realpath, lstat, symlink } from 'node:fs/promises'
+import { lstat, symlink } from 'node:fs/promises'
 import { buildAdapterPlans, getAdapterOrThrow, loadProfile } from '../adapters/index.js'
-import { classifyGitFailure, GitOperationError, gitVersion, listChangedFiles, readBlobAtCommit, remoteUrl, treeHash } from '../git/revisions.js'
+import {
+  classifyGitFailure,
+  GitOperationError,
+  gitVersion,
+  listChangedFiles,
+  readBlobAtCommit,
+  remoteUrl,
+  treeHash,
+} from '../git/revisions.js'
 import { createProofWorktrees, type ProofWorktrees } from '../git/worktrees.js'
 import { InputError, formatSelection, validateProofInput } from './contract.js'
+import { acquireRepoLock } from './lock.js'
 import { ProfileError, RunnerMissingError } from './errors.js'
 import { executeSide } from './execution.js'
 import { applyTestOverlay, OverlayError, sha256Content } from './overlay.js'
@@ -13,7 +22,7 @@ import { classifyChange } from './change.js'
 import { redactReasons, createEmptyReport, sideReport, summarizeRun } from './report.js'
 import { redactText, redactUrl } from './redact.js'
 import { reasonMessage, type ReasonCode } from './reasons.js'
-import { decideVerdict, type GateBlock, type GateInconclusive, type Reason, type VerdictDecision } from './verdict.js'
+import { decideVerdict, type GateBlock, type GateInconclusive, type VerdictDecision } from './verdict.js'
 import type {
   CommandProfile,
   DependencyPolicy,
@@ -21,12 +30,12 @@ import type {
   ResolvedProofInput,
   RunResult,
   RunnerAdapter,
+  TestObservation,
   TestSelection,
   TestStatus,
   WarningCode,
 } from './types.js'
 import type { CommandProfileReport, ProofReport } from './report.js'
-import type { TestTransition } from './verdict.js'
 
 export interface ProofPlanInfo {
   adapter: RunnerAdapter
@@ -47,7 +56,10 @@ export function describePlan(plan: InvocationPlan): string {
   return [plan.executable, ...plan.argv].join(' ')
 }
 
-export function describeProfile(plans: readonly InvocationPlan[], profile: CommandProfile): CommandProfileReport | null {
+export function describeProfile(
+  plans: readonly InvocationPlan[],
+  profile: CommandProfile,
+): CommandProfileReport | null {
   const plan = plans[0]
   if (!plan) return null
   return {
@@ -169,7 +181,7 @@ async function pathExists(path: string): Promise<boolean> {
 async function linkPrimaryDependencies(
   primaryRepo: string,
   worktreePaths: readonly string[],
-  lockfiles: readonly string[],
+  _lockfiles: readonly string[],
 ): Promise<{ linked: string[]; error?: string }> {
   const linked: string[] = []
   for (const name of ['node_modules', '.venv', 'venv']) {
@@ -187,7 +199,10 @@ async function linkPrimaryDependencies(
     linked.push(name)
   }
   if (linked.length === 0) {
-    return { linked, error: `No dependency directory (${['node_modules', '.venv', 'venv'].join(', ')}) found in the primary checkout ${primaryRepo}.` }
+    return {
+      linked,
+      error: `No dependency directory (${['node_modules', '.venv', 'venv'].join(', ')}) found in the primary checkout ${primaryRepo}.`,
+    }
   }
   return { linked }
 }
@@ -226,7 +241,9 @@ export async function runProof(input: unknown, options: ProofOptions = {}): Prom
   const request = validateProofInput(input)
   const report = createEmptyReport(now())
   report.selection = {
-    tests: request.tests.map((entry) => (entry.id === undefined ? { file: entry.file } : { file: entry.file, id: entry.id })),
+    tests: request.tests.map((entry) =>
+      entry.id === undefined ? { file: entry.file } : { file: entry.file, id: entry.id },
+    ),
     provenance: 'explicit',
   }
   report.dependencyPolicy = request.dependencyPolicy
@@ -247,6 +264,21 @@ export async function runProof(input: unknown, options: ProofOptions = {}): Prom
   report.environment.runner = { name: adapter.runner.name, version: adapter.runner.ranges.join(', ') }
   report.commandProfile = describeProfile(plans, profile)
 
+  let releaseLock: (() => Promise<void>) | undefined
+  try {
+    const lock = await acquireRepoLock(request.repoPath, {
+      timeoutMs: Math.min(request.timeoutMs, 60_000),
+      signal: options.signal,
+    })
+    releaseLock = lock.release
+  } catch (error) {
+    if (options.signal?.aborted) {
+      report.cleanup = { worktreesRemoved: true, errors: [] }
+      return defaultBlockedReport(report, 'cancelled', messageOf(error))
+    }
+    return defaultBlockedReport(report, 'worktree-failed', messageOf(error))
+  }
+
   let worktrees: ProofWorktrees
   const worktreeFactory = options.worktreesFactory ?? createProofWorktrees
   try {
@@ -257,13 +289,16 @@ export async function runProof(input: unknown, options: ProofOptions = {}): Prom
       signal: options.signal,
     })
   } catch (error) {
+    await releaseLock?.()
     if (error instanceof AggregateError) {
       report.verdict = 'error'
-      report.reasons = [
-        { code: 'cleanup-failed', message: reasonMessage('cleanup-failed', messageOf(error)) },
-      ]
+      report.reasons = [{ code: 'cleanup-failed', message: reasonMessage('cleanup-failed', messageOf(error)) }]
       report.cleanup = { worktreesRemoved: false, errors: error.errors.map((entry) => redactText(messageOf(entry))) }
       return report
+    }
+    report.cleanup = { worktreesRemoved: true, errors: [] }
+    if (options.signal?.aborted || (error instanceof GitOperationError && error.cancelled)) {
+      return defaultBlockedReport(report, 'cancelled', messageOf(error))
     }
     const code = classifyGitFailure(error)
     return defaultBlockedReport(report, code, messageOf(error))
@@ -304,8 +339,12 @@ export async function runProof(input: unknown, options: ProofOptions = {}): Prom
 
     const infraChanged: string[] = []
     for (const infraPath of adapter.infrastructureFiles(request.tests)) {
-      const baseBlob = await readBlobAtCommit(worktrees.repoRoot, worktrees.baseCommit, infraPath, { signal: options.signal })
-      const candidateBlob = await readBlobAtCommit(worktrees.repoRoot, worktrees.candidateCommit, infraPath, { signal: options.signal })
+      const baseBlob = await readBlobAtCommit(worktrees.repoRoot, worktrees.baseCommit, infraPath, {
+        signal: options.signal,
+      })
+      const candidateBlob = await readBlobAtCommit(worktrees.repoRoot, worktrees.candidateCommit, infraPath, {
+        signal: options.signal,
+      })
       const baseHash = baseBlob === null ? null : sha256Content(baseBlob)
       const candidateHash = candidateBlob === null ? null : sha256Content(candidateBlob)
       if (baseHash !== candidateHash) infraChanged.push(infraPath)
@@ -314,12 +353,23 @@ export async function runProof(input: unknown, options: ProofOptions = {}): Prom
       gateInconclusive.push({ code: 'test-infrastructure-differs', detail: infraChanged.join(', ') })
     }
 
-    const lockfileNames = ['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'requirements.txt', 'poetry.lock', 'go.sum']
+    const lockfileNames = [
+      'package-lock.json',
+      'pnpm-lock.yaml',
+      'yarn.lock',
+      'requirements.txt',
+      'poetry.lock',
+      'go.sum',
+    ]
     const lockfiles: Record<string, string | null> = {}
     const lockfileParity: Record<string, { base: string | null; candidate: string | null }> = {}
     for (const lockfile of lockfileNames) {
-      const baseBlob = await readBlobAtCommit(worktrees.repoRoot, worktrees.baseCommit, lockfile, { signal: options.signal })
-      const candidateBlob = await readBlobAtCommit(worktrees.repoRoot, worktrees.candidateCommit, lockfile, { signal: options.signal })
+      const baseBlob = await readBlobAtCommit(worktrees.repoRoot, worktrees.baseCommit, lockfile, {
+        signal: options.signal,
+      })
+      const candidateBlob = await readBlobAtCommit(worktrees.repoRoot, worktrees.candidateCommit, lockfile, {
+        signal: options.signal,
+      })
       const baseHash = baseBlob === null ? null : sha256Content(baseBlob)
       const candidateHash = candidateBlob === null ? null : sha256Content(candidateBlob)
       lockfileParity[lockfile] = { base: baseHash, candidate: candidateHash }
@@ -332,10 +382,15 @@ export async function runProof(input: unknown, options: ProofOptions = {}): Prom
         .filter(([, value]) => value.base !== value.candidate)
         .map(([name]) => name)
       if (mismatched.length > 0) {
-        gateInconclusive.push({ code: 'environment-mismatch', detail: `Lockfiles differ between revisions: ${mismatched.join(', ')}` })
+        gateInconclusive.push({
+          code: 'environment-mismatch',
+          detail: `Lockfiles differ between revisions: ${mismatched.join(', ')}`,
+        })
       }
       for (const lockfile of lockfileNames) {
-        const candidateBlob = await readBlobAtCommit(worktrees.repoRoot, worktrees.candidateCommit, lockfile, { signal: options.signal })
+        const candidateBlob = await readBlobAtCommit(worktrees.repoRoot, worktrees.candidateCommit, lockfile, {
+          signal: options.signal,
+        })
         if (candidateBlob === null) continue
         const primaryPath = join(worktrees.repoRoot, lockfile)
         let primaryBlob: Buffer | null = null
@@ -346,7 +401,10 @@ export async function runProof(input: unknown, options: ProofOptions = {}): Prom
           primaryBlob = null
         }
         if (primaryBlob === null || sha256Content(primaryBlob) !== sha256Content(candidateBlob)) {
-          gateInconclusive.push({ code: 'environment-mismatch', detail: `Primary checkout ${lockfile} does not match the candidate commit.` })
+          gateInconclusive.push({
+            code: 'environment-mismatch',
+            detail: `Primary checkout ${lockfile} does not match the candidate commit.`,
+          })
         }
         break
       }
@@ -379,11 +437,19 @@ export async function runProof(input: unknown, options: ProofOptions = {}): Prom
         for (const warning of overlay.warnings) if (!warnings.includes(warning)) warnings.push(warning)
 
         if (request.dependencyPolicy === 'link-primary') {
-          const linked = await linkPrimaryDependencies(worktrees.repoRoot, [worktrees.basePath, worktrees.candidatePath], lockfileNames)
+          const linked = await linkPrimaryDependencies(
+            worktrees.repoRoot,
+            [worktrees.basePath, worktrees.candidatePath],
+            lockfileNames,
+          )
           if (linked.error) gates.push({ code: 'dependency-missing', detail: linked.error })
         }
         if (request.dependencyPolicy === 'approved-setup' && gates.length === 0) {
-          const setupError = await runSetupCommands(request.setupCommands, [worktrees.basePath, worktrees.candidatePath], options.signal)
+          const setupError = await runSetupCommands(
+            request.setupCommands,
+            [worktrees.basePath, worktrees.candidatePath],
+            options.signal,
+          )
           if (setupError) gates.push({ code: 'dependency-missing', detail: setupError })
         }
 
@@ -458,6 +524,81 @@ export async function runProof(input: unknown, options: ProofOptions = {}): Prom
             }
           }
 
+          if (
+            baseRun &&
+            candidateRun &&
+            decision === undefined &&
+            request.tests.some((entry) => entry.id !== undefined)
+          ) {
+            let widened = false
+            const fileSelection: TestSelection[] = [...new Set(request.tests.map((entry) => entry.file))]
+              .sort()
+              .map((file) => ({ file }))
+            const filePlans = buildAdapterPlans(adapter, profile, fileSelection)
+            const blockingConditions = new Set([
+              'collection-error',
+              'setup-error',
+              'timeout',
+              'output-limit',
+              'runner-crash',
+              'exit-code-mismatch',
+              'in-run-retry',
+              'unclassified',
+              'cancelled',
+              'dependency-missing',
+            ])
+            const widenSide = async (
+              run: RunResult,
+              side: 'base' | 'candidate',
+              worktreePath: string,
+            ): Promise<RunResult> => {
+              if (run.conditions.some((condition) => blockingConditions.has(condition))) return run
+              const missingId = request.tests.some(
+                (entry) =>
+                  entry.id !== undefined &&
+                  run.tests.some(
+                    (test) => test.file === entry.file && test.id === entry.id && test.status === 'not-run',
+                  ),
+              )
+              if (!missingId) return run
+              widened = true
+              const wide = await sideRunner({
+                worktreePath,
+                selection: fileSelection,
+                adapter,
+                profile,
+                plans: filePlans,
+                logsDir: worktrees.logsDir,
+                side,
+                signal: options.signal,
+                timeoutMs: request.timeoutMs,
+                maxOutputBytes: options.maxOutputBytes,
+              })
+              const mapped: TestObservation[] = []
+              for (const entry of request.tests) {
+                if (entry.id === undefined) {
+                  const fileTests = wide.tests.filter((test) => test.file === entry.file && test.status !== 'not-run')
+                  if (fileTests.length === 0)
+                    mapped.push({ file: entry.file, id: entry.file, rawId: entry.file, status: 'not-run' })
+                  else mapped.push(...fileTests)
+                  continue
+                }
+                const match = wide.tests.find(
+                  (test) =>
+                    test.file === entry.file &&
+                    (test.id === entry.id ||
+                      test.rawId === entry.id ||
+                      (test.id.split(' > ').pop() ?? '') === entry.id),
+                )
+                if (match) mapped.push({ ...match, id: entry.id })
+                else mapped.push({ file: entry.file, id: entry.id, rawId: entry.id, status: 'not-run' })
+              }
+              return { ...wide, tests: mapped }
+            }
+            baseRun = await widenSide(baseRun, 'base', worktrees.basePath)
+            candidateRun = await widenSide(candidateRun, 'candidate', worktrees.candidatePath)
+            if (widened) report.selection.provenance = 'widened'
+          }
           if (baseRun && candidateRun && decision === undefined) {
             for (const transition of [...baseRun.tests, ...candidateRun.tests]) {
               if (transition.durationMs !== undefined && transition.durationMs > request.timeoutMs / 2) {
@@ -484,8 +625,12 @@ export async function runProof(input: unknown, options: ProofOptions = {}): Prom
                   timeoutMs: request.timeoutMs,
                   maxOutputBytes: options.maxOutputBytes,
                 })
-                const aloneStatus = baseRun.tests.find((test) => test.file === target.file && test.id === target.id)?.status
-                const inFileStatus = fileBase.tests.find((test) => test.file === target.file && (test.id === target.id || test.rawId === target.id))?.status
+                const aloneStatus = baseRun.tests.find(
+                  (test) => test.file === target.file && test.id === target.id,
+                )?.status
+                const inFileStatus = fileBase.tests.find(
+                  (test) => test.file === target.file && (test.id === target.id || test.rawId === target.id),
+                )?.status
                 if (aloneStatus !== undefined && inFileStatus !== undefined && aloneStatus !== inFileStatus) {
                   orderDependent = true
                 }
@@ -576,6 +721,8 @@ export async function runProof(input: unknown, options: ProofOptions = {}): Prom
     } catch (error) {
       cleanupFailed = messageOf(error)
       report.cleanup = { worktreesRemoved: false, errors: [redactText(cleanupFailed)] }
+    } finally {
+      await releaseLock?.()
     }
   }
 

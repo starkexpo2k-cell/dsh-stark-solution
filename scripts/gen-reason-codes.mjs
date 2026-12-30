@@ -18,7 +18,9 @@ export function renderReasonCodes() {
     '| --- | --- | --- | --- |',
   ]
   for (const [code, info] of Object.entries(REASONS)) {
-    lines.push(`| \`${code}\` | \`${info.verdict}\` | ${info.summary.replace(/\|/g, '\\|')} | ${info.hint.replace(/\|/g, '\\|')} |`)
+    lines.push(
+      `| \`${code}\` | \`${info.verdict}\` | ${info.summary.replace(/\|/g, '\\|')} | ${info.hint.replace(/\|/g, '\\|')} |`,
+    )
   }
   lines.push('')
   return `${lines.join('\n')}`

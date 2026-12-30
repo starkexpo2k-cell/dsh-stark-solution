@@ -1,0 +1,71 @@
+name: DSH
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  config:
+    name: DSH / config (${{ matrix.dsh }} / ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: ${{ matrix.dsh == '0.4.1-alpha.1' }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        dsh: ['0.4.0-rc.2', '0.4.1-alpha.1']
+        node: [24, 26]
+    env:
+      DSH_HOME: ${{ runner.temp }}/dsh-home
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d # v6.1.1
+        with:
+          version: 10.28.2
+      - run: npm ci
+      - run: npm run build
+      - run: npm pack --pack-destination "$RUNNER_TEMP"
+      - run: npm install -g "@deepseek-ai/dsh@${{ matrix.dsh }}"
+      - run: dsh plugin --profile ci add "$RUNNER_TEMP"/dsh-stark-solution-*.tgz
+      - run: dsh --profile ci --dump-config | grep -F '# == dsh-stark-solution'
+      - run: dsh --profile ci --dump-config-schema > "$RUNNER_TEMP/schema.json"
+
+  composition:
+    name: DSH / composition (${{ matrix.dsh }} / ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: ${{ matrix.dsh == '0.4.1-alpha.1' }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        dsh: ['0.4.0-rc.2', '0.4.1-alpha.1']
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node --test tests/dsh-composition.test.mjs tests/plugin.test.mjs
+      - name: Check alpha DSH package
+        if: matrix.dsh == '0.4.1-alpha.1'
+        run: npm view "@deepseek-ai/dsh@${{ matrix.dsh }}" version

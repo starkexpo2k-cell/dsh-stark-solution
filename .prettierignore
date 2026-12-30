@@ -1,0 +1,11 @@
+lib/
+node_modules/
+coverage/
+.stryker-tmp/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+tests/fixtures/
+market/
+*.md
+package-lock.json
+CHANGELOG.md

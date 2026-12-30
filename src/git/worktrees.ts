@@ -33,16 +33,14 @@ export async function createProofWorktrees({
   const root = await mkdtemp(join(await realpath(tmpdir()), 'stark-proof-'))
   const logsDir = join(root, 'logs')
   await mkdir(logsDir, { recursive: true })
-  const worktrees: Array<{ path: string; active: boolean }> = []
   let closed = false
   const basePath = join(root, 'base')
   const candidatePath = join(root, 'candidate')
+  const worktreePaths = [basePath, candidatePath]
 
   try {
     await addWorktree(repoRoot, basePath, base, signal)
-    worktrees.push({ path: basePath, active: true })
     await addWorktree(repoRoot, candidatePath, candidate, signal)
-    worktrees.push({ path: candidatePath, active: true })
   } catch (error) {
     try {
       await cleanup()
@@ -66,14 +64,24 @@ export async function createProofWorktrees({
   async function cleanup(): Promise<void> {
     if (closed) return
     const failures: unknown[] = []
-    for (const worktree of [...worktrees].reverse()) {
-      if (!worktree.active) continue
+    for (const worktreePath of [...worktreePaths].reverse()) {
       try {
-        await runGit(repoRoot, ['worktree', 'remove', '--force', worktree.path])
-        worktree.active = false
+        await runGit(repoRoot, ['worktree', 'remove', '--force', worktreePath])
       } catch (error) {
-        failures.push(error)
+        if (
+          !(error instanceof Error) ||
+          !/is not a working tree|not a working tree|No such file/i.test(
+            `${(error as { stderrText?: string }).stderrText ?? ''} ${error.message}`,
+          )
+        ) {
+          failures.push(error)
+        }
       }
+    }
+    try {
+      await runGit(repoRoot, ['worktree', 'prune'])
+    } catch (error) {
+      failures.push(error)
     }
     if (failures.length > 0) {
       throw new AggregateError(failures, 'One or more StarkProof worktrees could not be removed.')
@@ -83,10 +91,10 @@ export async function createProofWorktrees({
     const tempRoot = await realpath(tmpdir())
     const rootInfo = await lstat(resolvedRoot)
     if (
-      rootInfo.isSymbolicLink()
-      || !rootInfo.isDirectory()
-      || dirname(resolvedRoot) !== tempRoot
-      || !basename(resolvedRoot).startsWith('stark-proof-')
+      rootInfo.isSymbolicLink() ||
+      !rootInfo.isDirectory() ||
+      dirname(resolvedRoot) !== tempRoot ||
+      !basename(resolvedRoot).startsWith('stark-proof-')
     ) {
       throw new Error('Refusing to remove a worktree directory outside the StarkProof temporary root.')
     }

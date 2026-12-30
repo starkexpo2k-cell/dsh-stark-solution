@@ -8,7 +8,7 @@ import { createEmptyReport } from '../lib/core/report.js'
 function mulberry32(seed) {
   let state = seed >>> 0
   return () => {
-    state = (state + 0x6D2B79F5) >>> 0
+    state = (state + 0x6d2b79f5) >>> 0
     let value = state
     value = Math.imul(value ^ (value >>> 15), value | 1)
     value ^= value + Math.imul(value ^ (value >>> 7), value | 61)
@@ -21,7 +21,17 @@ const pick = (rand, values) => values[Math.floor(rand() * values.length)]
 test('generated hostile inputs either validate safely or throw InputError', () => {
   const rand = mulberry32(0x57a4c)
   const commits = ['a'.repeat(40), 'b'.repeat(40), 'main', 'HEAD~1', '', 'g'.repeat(40), 'a'.repeat(41), 'c'.repeat(64)]
-  const paths = ['test/a.test.mjs', '../escape.test.mjs', '/etc/passwd', 'a\\b', 'test/../x', 'test/./x', '', 'test//x', 'test/a.test.mjs\0']
+  const paths = [
+    'test/a.test.mjs',
+    '../escape.test.mjs',
+    '/etc/passwd',
+    'a\\b',
+    'test/../x',
+    'test/./x',
+    '',
+    'test//x',
+    'test/a.test.mjs\0',
+  ]
   const ids = [undefined, '', 'suite > name', 'x'.repeat(300), 'ok']
   for (let iteration = 0; iteration < 400; iteration += 1) {
     const input = {
@@ -48,7 +58,10 @@ test('generated hostile inputs either validate safely or throw InputError', () =
       assert.ok(resolved.tests.length >= 1 && resolved.tests.length <= 20)
       for (const entry of resolved.tests) {
         assert.equal(entry.file.startsWith('/'), false)
-        assert.equal(entry.file.split('/').some((part) => part === '..' || part === '.' || part === ''), false)
+        assert.equal(
+          entry.file.split('/').some((part) => part === '..' || part === '.' || part === ''),
+          false,
+        )
         assert.equal(entry.file.includes('\\'), false)
       }
     } catch (error) {
@@ -59,7 +72,15 @@ test('generated hostile inputs either validate safely or throw InputError', () =
 
 test('transition mapping is total and deterministic over every status pair', () => {
   const statuses = ['passed', 'failed', 'errored', 'skipped', 'not-run', 'timeout', 'aborted']
-  const allowed = new Set(['pass-to-pass', 'pass-to-fail', 'fail-to-pass', 'fail-to-fail', 'skipped', 'not-run', 'other'])
+  const allowed = new Set([
+    'pass-to-pass',
+    'pass-to-fail',
+    'fail-to-pass',
+    'fail-to-fail',
+    'skipped',
+    'not-run',
+    'other',
+  ])
   for (const base of statuses) {
     for (const candidate of statuses) {
       const transition = transitionFor({ status: base }, { status: candidate })
@@ -73,11 +94,32 @@ test('verified is impossible when a blocking or inconclusive condition is presen
   const rand = mulberry32(0xbeef)
   const statuses = ['passed', 'failed', 'errored', 'skipped', 'not-run']
   const kinds = [undefined, 'assertion', 'exception']
-  const conditions = ['timeout', 'output-limit', 'runner-crash', 'collection-error', 'setup-error', 'exit-code-mismatch', 'in-run-retry', 'unclassified']
+  const conditions = [
+    'timeout',
+    'output-limit',
+    'runner-crash',
+    'collection-error',
+    'setup-error',
+    'exit-code-mismatch',
+    'in-run-retry',
+    'unclassified',
+  ]
   const emptyRun = () => ({
-    adapter: { id: 'node-test-reporter-v2', version: 1 }, status: 'completed', exitCode: 1, signal: null, durationMs: 1,
-    timedOut: false, cancelled: false, outputLimited: false, conditions: [], tests: [],
-    summary: { tests: 0, passed: 0, failed: 0, errored: 0, skipped: 0, notRun: 0 }, stdout: '', stderr: '', reportText: '', logTruncated: false,
+    adapter: { id: 'node-test-reporter-v2', version: 1 },
+    status: 'completed',
+    exitCode: 1,
+    signal: null,
+    durationMs: 1,
+    timedOut: false,
+    cancelled: false,
+    outputLimited: false,
+    conditions: [],
+    tests: [],
+    summary: { tests: 0, passed: 0, failed: 0, errored: 0, skipped: 0, notRun: 0 },
+    stdout: '',
+    stderr: '',
+    reportText: '',
+    logTruncated: false,
   })
   for (let iteration = 0; iteration < 500; iteration += 1) {
     const base = emptyRun()
@@ -85,7 +127,15 @@ test('verified is impossible when a blocking or inconclusive condition is presen
     const baseStatus = pick(rand, statuses)
     const candidateStatus = pick(rand, statuses)
     const baseKind = pick(rand, kinds)
-    base.tests = [{ file: 'test/a.test.mjs', id: 't', rawId: 't', status: baseStatus, ...(baseKind ? { failureKind: baseKind } : {}) }]
+    base.tests = [
+      {
+        file: 'test/a.test.mjs',
+        id: 't',
+        rawId: 't',
+        status: baseStatus,
+        ...(baseKind ? { failureKind: baseKind } : {}),
+      },
+    ]
     candidate.tests = [{ file: 'test/a.test.mjs', id: 't', rawId: 't', status: candidateStatus }]
     if (rand() > 0.5) base.conditions = [pick(rand, conditions)]
     if (rand() > 0.7) candidate.conditions = [pick(rand, conditions)]
@@ -93,8 +143,13 @@ test('verified is impossible when a blocking or inconclusive condition is presen
     const gateInconclusive = rand() > 0.9 ? [{ code: 'test-infrastructure-differs' }] : []
     const strictAssertions = rand() > 0.5
     const decision = decideVerdict({
-      base, candidate, change: { production: ['src/a.mjs'], tests: [], other: [], totalFiles: 1 },
-      strictAssertions, repeats: 1, gates: gate, gateInconclusive,
+      base,
+      candidate,
+      change: { production: ['src/a.mjs'], tests: [], other: [], totalFiles: 1 },
+      strictAssertions,
+      repeats: 1,
+      gates: gate,
+      gateInconclusive,
     })
     if (decision.verdict === 'verified') {
       assert.equal(gate.length + gateInconclusive.length + base.conditions.length + candidate.conditions.length, 0)

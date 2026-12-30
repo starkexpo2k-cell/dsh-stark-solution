@@ -1,0 +1,72 @@
+import type {
+  InvocationPlan,
+  RawRun,
+  RunResult,
+  RunnerAdapter,
+  TestSelection,
+} from '../core/types.js'
+
+function build{{CAMEL}}Plan(
+  selection: readonly TestSelection[],
+  profile: import('../core/types.js').CommandProfile,
+): InvocationPlan[] {
+  const files = [...new Set(selection.map((entry) => entry.file))].sort()
+  return [{
+    id: `${profile.id}-{{NAME}}`,
+    adapterId: '{{ADAPTER_ID}}',
+    files,
+    executable: profile.executable ?? '{{NAME}}',
+    argv: profile.argv ?? [...files],
+    env: {},
+    allowedEnvKeys: [...new Set(['PATH', 'SystemRoot', 'WINDIR', 'TEMP', 'TMP', 'LANG', 'LC_ALL', ...(profile.envPolicy?.allowed ?? [])])],
+    setEnv: { TZ: 'UTC', ...(profile.envPolicy?.set ?? {}) },
+    needsReportFile: false,
+  }]
+}
+
+export function parse{{CAMEL}}Output(
+  raw: RawRun,
+  _plan: InvocationPlan,
+  selection: readonly TestSelection[],
+): RunResult {
+  // Fail closed: unknown output becomes unclassified, never verified.
+  const tests = selection.map((entry) => ({
+    file: entry.file,
+    id: entry.id ?? entry.file,
+    rawId: entry.id ?? entry.file,
+    status: 'not-run' as const,
+  }))
+  return {
+    adapter: { id: '{{ADAPTER_ID}}', version: 1 },
+    status: 'completed',
+    exitCode: raw.exitCode,
+    signal: raw.signal,
+    durationMs: raw.durationMs,
+    timedOut: raw.timedOut,
+    cancelled: raw.cancelled,
+    outputLimited: raw.outputLimited,
+    conditions: ['unclassified'],
+    tests,
+    summary: { tests: tests.length, passed: 0, failed: 0, errored: 0, skipped: 0, notRun: tests.length },
+    stdout: raw.stdout,
+    stderr: raw.stderr,
+    reportText: raw.reportText,
+    logTruncated: raw.outputLimited,
+  }
+}
+
+export const {{CAMEL}}Adapter: RunnerAdapter = {
+  id: '{{ADAPTER_ID}}',
+  version: 1,
+  runner: { name: '{{NAME}}', ranges: ['>=1'] },
+  builtInProfiles: ['{{NAME}}'],
+  infrastructureFiles() {
+    return []
+  },
+  buildPlan(selection, profile) {
+    return build{{CAMEL}}Plan(selection, profile)
+  },
+  parse(raw, plan, selection) {
+    return parse{{CAMEL}}Output(raw, plan, selection)
+  },
+}
