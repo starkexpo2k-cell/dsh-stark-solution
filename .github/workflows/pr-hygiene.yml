@@ -50,9 +50,9 @@ jobs:
     steps:
       - uses: actions/first-interaction@1c4688942c71f71d4f5502a26ea67c331730fa4d # v3
         with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          issue-message: 'Thanks for opening your first issue. Read CONTRIBUTING.md and claim issues by comment.'
-          pr-message: 'Thanks for your first pull request. CI runs lint, typecheck, format, tests, coverage, eval, pack, and DSH checks.'
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          issue_message: 'Thanks for opening your first issue. Read CONTRIBUTING.md and claim issues by comment.'
+          pr_message: 'Thanks for your first pull request. CI runs build, docs, lint, typecheck, format, tests, coverage, eval, pack, and DSH checks.'
 
   stale:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
