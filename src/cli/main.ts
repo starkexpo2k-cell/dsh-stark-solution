@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { listAdapters } from '../adapters/index.js'
 import { exitCodeForVerdict, InputError, validateProofInput } from '../core/contract.js'
 import { runProof } from '../core/proof.js'
+import { renderMutationMarkdown, runMutate } from '../core/mutate.js'
 import { renderCtrf, renderJunit, renderReportJson, renderReportMarkdown, type ProofReport } from '../core/report.js'
 import { readSchemaText } from '../core/schema.js'
 import { writeReportToDirectory } from '../core/writer.js'
@@ -21,7 +22,7 @@ Usage:
   stark-proof explain REPORT.json
   stark-proof adapters
   stark-proof mutate --repo PATH --base FULL_HASH --candidate FULL_HASH --test PATH[#ID] ...
-                     [--max-mutants N] [--time-budget-ms MS] [--format json|markdown|sarif]
+                     [--max-mutants N] [--time-budget-ms MS] [--format json|markdown]
   stark-proof mcp --allow-unattended
 
 The short form (without "prove") is accepted for compatibility.
@@ -120,6 +121,73 @@ async function schema(args: readonly string[]): Promise<void> {
   process.stdout.write(await readSchemaText())
 }
 
+export function renderMutationReport(report: import('../core/mutate.js').MutationReport, format: 'json' | 'markdown'): string {
+  if (format === 'markdown') return renderMutationMarkdown(report)
+  return `${JSON.stringify(report, null, 2)}\n`
+}
+
+async function mutate(args: readonly string[]): Promise<void> {
+  let repoPath
+  let baseCommit
+  let candidateCommit
+  const tests = []
+  let maxMutants
+  let timeBudgetMs
+  let format = 'json'
+  let profile
+  let timeoutMs
+  let repeats
+  let dependencyPolicy
+  let strictAssertions
+  for (let index = 0; index < args.length; index += 1) {
+    const option = args[index]
+    const next = () => {
+      const value = args[index + 1]
+      if (value === undefined) throw new UsageError(`Missing value for ${option}`)
+      index += 1
+      return value
+    }
+    switch (option) {
+      case '--repo': repoPath = next(); break
+      case '--base': baseCommit = next(); break
+      case '--candidate': candidateCommit = next(); break
+      case '--test':
+      case '--also-run': {
+        const value = next()
+        const hash = value.indexOf('#')
+        if (hash === -1) tests.push({ file: value })
+        else tests.push({ file: value.slice(0, hash), id: value.slice(hash + 1).trim() })
+        break
+      }
+      case '--max-mutants': maxMutants = Number(next()); break
+      case '--time-budget-ms': timeBudgetMs = Number(next()); break
+      case '--format': format = next(); break
+      case '--profile': profile = next(); break
+      case '--timeout-ms': timeoutMs = Number(next()); break
+      case '--repeats': repeats = Number(next()); break
+      case '--dependency-policy': dependencyPolicy = next(); break
+      case '--strict-assertions': strictAssertions = true; break
+      default: throw new UsageError(`Unknown option for mutate: ${option}`)
+    }
+  }
+  if (!repoPath || !baseCommit || !candidateCommit || tests.length === 0) {
+    throw new UsageError('mutate requires --repo, --base, --candidate, and at least one --test.')
+  }
+  if (format !== 'json' && format !== 'markdown') throw new UsageError('mutate --format must be json or markdown.')
+  const report = await runMutate({
+    repoPath, baseCommit, candidateCommit, tests,
+    ...(profile !== undefined ? { profile } : {}),
+    ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+    ...(repeats !== undefined ? { repeats } : {}),
+    ...(dependencyPolicy !== undefined ? { dependencyPolicy } : {}),
+    ...(strictAssertions !== undefined ? { strictAssertions } : {}),
+  }, { maxMutants, timeBudgetMs })
+  process.stdout.write(renderMutationReport(report, format))
+  if (report.cleanup.errors.length > 0) process.exitCode = 4
+  else if (report.summary.survived > 0 || report.weakTests.length > 0) process.exitCode = 1
+  else process.exitCode = 0
+}
+
 function adapters(): void {
   const lines = ['Available adapters:']
   for (const adapter of listAdapters()) {
@@ -151,6 +219,10 @@ export async function main(argv: readonly string[]): Promise<void> {
     }
     if (first === 'adapters') {
       adapters()
+      return
+    }
+    if (first === 'mutate') {
+      await mutate(argv.slice(1))
       return
     }
     if (first.startsWith('-')) {
