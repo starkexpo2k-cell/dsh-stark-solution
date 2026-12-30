@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "title": "Stark Solution plugins",
+  "updatedAt": "2026-12-30T00:00:00.000Z",
+  "plugins": [
+    {
+      "id": "dsh-stark-solution",
+      "name": "Stark Solution",
+      "description": "StarkProof: local-first regression proof for coding agents and DeepSeek Harness. Verifies selected tests on two immutable commits in disposable worktrees.",
+      "repository": "https://github.com/starkexpo2k-cell/dsh-stark-solution",
+      "homepage": "https://github.com/starkexpo2k-cell/dsh-stark-solution#readme",
+      "icon": "icons/dsh-stark-solution.svg",
+      "tags": ["testing", "regression", "verification", "worktree", "approval"],
+      "versions": ["0.4.0"],
+      "latest": "0.4.0"
+    }
+  ]
+}

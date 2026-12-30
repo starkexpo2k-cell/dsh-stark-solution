@@ -1,0 +1,16 @@
+{
+  "locale": "zh-Hans",
+  "toolName": "stark_proof",
+  "displayReason": "允许 StarkProof 在两个临时工作树中运行选定的测试吗？",
+  "backgroundStarted": "StarkProof 已在后台启动（任务 {{jobId}}）。请读取任务结果以获取结论。",
+  "resultUnavailable": "StarkProof 结果不可用。",
+  "verdictLabel": "StarkProof 结论：{{verdict}}",
+  "scopeReminder": "该结论仅覆盖选定的测试，不代表整个补丁的正确性。",
+  "verdicts": {
+    "verified": "选定测试已验证",
+    "not_verified": "未验证",
+    "inconclusive": "无法判定",
+    "blocked": "已阻止",
+    "error": "错误"
+  }
+}

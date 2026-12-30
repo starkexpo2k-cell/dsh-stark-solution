@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30
+
+### Added
+
+- Plugin icon, market metadata (`market/plugins.txt`, `market/index.json`, icons), and market generation notes.
+- Simplified Chinese locale and documentation.
+
 ## [0.3.0] - 2026-12-30
 
 ### Added
