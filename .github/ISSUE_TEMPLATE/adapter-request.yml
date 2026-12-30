@@ -1,0 +1,41 @@
+name: Adapter request
+description: Request support for a test runner adapter.
+title: 'feat(adapter): '
+labels: [enhancement, adapters]
+body:
+  - type: input
+    id: runner
+    attributes:
+      label: Runner name and version
+      placeholder: Mocha 11.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Machine-readable output
+      description: Show the reporter or flag that emits structured results. Do not paste raw logs with secrets.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: selection
+    attributes:
+      label: Test selection
+      description: How can StarkProof run one selected test ID?
+    validations:
+      required: true
+  - type: textarea
+    id: exit-codes
+    attributes:
+      label: Exit codes and setup behavior
+      description: List exit codes, missing-dependency behavior, and collection failures.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: The adapter can fail closed when output is unclassified.
+          required: true
+        - label: The adapter needs no network access or runtime dependency.
+          required: true

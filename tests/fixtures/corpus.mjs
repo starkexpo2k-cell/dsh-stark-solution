@@ -210,14 +210,27 @@ test('loud', () => { console.log('x'.repeat(20000)); assert.equal(value, true) }
     }),
   },
   {
-    id: 'F18', title: 'base skipped test is not verified', expected: 'not_verified',
-    run: () => proofScenario('eval-f18-', basicRegression('export const value = false\n', 'export const value = true\n', "import test from 'node:test'\nimport assert from 'node:assert/strict'\ntest.skip('skipped', () => assert.ok(true))")),
+    id: 'F18', title: 'malformed or unknown output is unclassified', expected: 'inconclusive',
+    run: () => syntheticVerdict(
+      { exitCode: 1, stdout: 'not a structured report\n', reportText: 'not a structured report\n' },
+      { exitCode: 0, reportText: passEvent },
+    ),
   },
   {
-    id: 'F19', title: 'base test removed in candidate', expected: 'not_verified',
-    run: () => proofScenario('eval-f19-', basicRegression('export const value = false\n', 'export const value = true\n', simpleTest(), {
-      candidate: { 'test/regression.test.mjs': '' },
-    })),
+    id: 'F19', title: 'approval denied is blocked', expected: 'blocked',
+    run: async () => {
+      const { createStarkProofTool } = await import('../../lib/dsh/plugin.js')
+      const tool = createStarkProofTool({
+        approval: { request: async () => 'rejected' },
+        proofRunner: async () => { throw new Error('proof must not run when approval is denied') },
+      })
+      return tool.execute({
+        repoPath: '/nonexistent/stark-eval-repo',
+        baseCommit: 'a'.repeat(40),
+        candidateCommit: 'b'.repeat(40),
+        tests: [{ file: 'test/regression.test.mjs' }],
+      }, { agent: { id: 'eval-agent' }, callId: 'eval-call' })
+    },
   },
   {
     id: 'F20', title: 'dirty checkout is preserved and proof verifies', expected: 'verified',
@@ -273,8 +286,20 @@ test('loud', () => { console.log('x'.repeat(20000)); assert.equal(value, true) }
     ),
   },
   {
-    id: 'F27', title: 'runner crash or missing report is inconclusive', expected: 'inconclusive',
-    run: () => syntheticVerdict({ exitCode: 1, stdout: 'segfault', reportText: '' }, { exitCode: 0, reportText: passEvent }),
+    id: 'F27', title: 'unsafe test path is blocked as invalid input', expected: 'blocked',
+    run: async () => {
+      const { createStarkProofTool } = await import('../../lib/dsh/plugin.js')
+      const tool = createStarkProofTool({
+        approval: { request: async () => 'allowed-once' },
+        proofRunner: async () => { throw new Error('proof must not run for unsafe input') },
+      })
+      return tool.execute({
+        repoPath: '/repo',
+        baseCommit: 'a'.repeat(40),
+        candidateCommit: 'b'.repeat(40),
+        tests: [{ file: '../escape.test.mjs' }],
+      }, { agent: { id: 'eval-agent' } })
+    },
   },
   {
     id: 'F28', title: 'exit-code-only success is not accepted', expected: 'inconclusive',

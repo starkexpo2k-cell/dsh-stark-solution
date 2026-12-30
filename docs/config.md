@@ -13,13 +13,13 @@ Both files are optional. Unknown keys, wrong types, and invalid values are rejec
 
 | Key | Type | Meaning |
 | --- | --- | --- |
-| `profile` | string | Built-in profile id (`node-test`) or path to a profile JSON file. |
+| `profile` | string | Built-in profile id (`node-test`, `pytest`, `vitest`, `jest`, `go-test`) or path to a profile JSON file. |
 | `dependencyPolicy` | `none` \| `link-primary` \| `approved-setup` | How dependencies reach the disposable worktrees. |
 | `timeoutMs` | integer | Per-run timeout, 1000-600000 ms. |
 | `repeats` | integer | Repeat each side 1-5 times. |
 | `strictAssertions` | boolean | Require base failures to be assertion failures, not other exceptions. |
 | `keepLogs` | boolean | Keep raw runner logs and record their path in the report. The report never embeds raw logs. |
-| `format` | `json` \| `markdown` \| `ctrf` \| `junit` | CLI output format (CLI only; default `json`). |
+| `format` | `json` \| `markdown` \| `ctrf` \| `junit` \| `sarif` | CLI output format (CLI only; default `json`). |
 | `outDir` | string | Directory for timestamped report files. |
 
 ## Example repository config
@@ -42,7 +42,7 @@ Child test processes receive an allowlist of environment variables (`PATH`, `Sys
 ```json
 {
   "id": "my-node-tests",
-  "adapter": "node-test",
+  "adapter": "node-test-reporter-v2",
   "executable": "node",
   "argv": ["--test"],
   "envPolicy": { "set": { "NODE_ENV": "test" } },

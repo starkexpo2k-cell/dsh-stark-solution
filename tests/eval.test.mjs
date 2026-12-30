@@ -4,7 +4,10 @@ import { fixtures } from './fixtures/corpus.mjs'
 
 test('fixture corpus defines F01 through F28 with unique IDs and valid expectations', () => {
   assert.equal(fixtures.length, 28)
-  assert.deepEqual(fixtures.map((fixture) => fixture.id), Array.from({ length: 28 }, (_, index) => `F${String(index + 1).padStart(2, '0')}`))
+  assert.deepEqual(
+    fixtures.map((fixture) => fixture.id),
+    Array.from({ length: 28 }, (_, index) => `F${String(index + 1).padStart(2, '0')}`),
+  )
   const allowed = new Set(['verified', 'not_verified', 'inconclusive', 'blocked', 'error'])
   for (const fixture of fixtures) {
     assert.equal(typeof fixture.title, 'string')

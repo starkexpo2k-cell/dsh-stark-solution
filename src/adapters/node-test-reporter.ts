@@ -19,7 +19,7 @@ function shorten(value: unknown, limit: number): string {
 function serializeError(error: unknown): ReporterError {
   if (!error || typeof error !== 'object') return {}
   const record = error as Record<string, unknown>
-  const cause = (record.cause && typeof record.cause === 'object') ? record.cause as Record<string, unknown> : undefined
+  const cause = record.cause && typeof record.cause === 'object' ? (record.cause as Record<string, unknown>) : undefined
   const causeName = typeof cause?.name === 'string' ? cause.name : undefined
   const errorName = typeof record.name === 'string' ? record.name : undefined
   const causeCode = typeof cause?.code === 'string' ? cause.code : undefined
@@ -41,6 +41,7 @@ function relativeFile(cwd: string, file: unknown): string {
   return relative(cwd, file).split(sep).join('/')
 }
 
+// eslint-disable-next-line require-yield
 export default async function* reporter(source: AsyncIterable<unknown>): AsyncGenerator<void> {
   const target = process.env.STARK_NODE_TEST_REPORT
   if (!target) return
@@ -64,10 +65,11 @@ export default async function* reporter(source: AsyncIterable<unknown>): AsyncGe
         const file = relativeFile(cwd, data.file)
         const name = typeof data.name === 'string' ? data.name : ''
         const status = type === 'test:fail' ? 'fail' : 'pass'
-        const fileLevel = type === 'test:fail'
-          && data.nesting === 0
-          && file !== ''
-          && (name === file || name === file.replace(/\.[^.]+$/, ''))
+        const fileLevel =
+          type === 'test:fail' &&
+          data.nesting === 0 &&
+          file !== '' &&
+          (name === file || name === file.replace(/\.[^.]+$/, ''))
         if (fileLevel) {
           write({
             event: 'collection-error',
@@ -87,9 +89,12 @@ export default async function* reporter(source: AsyncIterable<unknown>): AsyncGe
           nesting: typeof data.nesting === 'number' ? data.nesting : 0,
           skip: data.skip === undefined ? null : data.skip,
           todo: data.todo === undefined ? null : data.todo,
-          durationMs: typeof details.duration_ms === 'number'
-            ? details.duration_ms
-            : typeof details.duration === 'number' ? details.duration : null,
+          durationMs:
+            typeof details.duration_ms === 'number'
+              ? details.duration_ms
+              : typeof details.duration === 'number'
+                ? details.duration
+                : null,
           ...serializeError(details.error),
         })
       } else if (type === 'test:stderr' || type === 'test:stdout') {

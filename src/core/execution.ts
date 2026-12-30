@@ -53,9 +53,7 @@ export async function runPlan({
     ? join(logsDir, `${side}-${index}-${plan.id.replace(/[^a-z0-9_-]/gi, '_')}.ndjson`)
     : null
   const env = buildEnvironment(plan, reportFile)
-  const argv = reportFile
-    ? plan.argv.map((part) => part.replaceAll('{REPORT_FILE}', reportFile))
-    : [...plan.argv]
+  const argv = reportFile ? plan.argv.map((part) => part.replaceAll('{REPORT_FILE}', reportFile)) : [...plan.argv]
   let result
   try {
     result = await runProcess(plan.executable, argv, {
@@ -79,10 +77,16 @@ export async function runPlan({
   }
   let outputLimited = result.outputLimited
   if (!outputLimited) {
-    const captured = Buffer.byteLength(result.stdout, 'utf8') + Buffer.byteLength(result.stderr, 'utf8') + Buffer.byteLength(reportText, 'utf8')
+    const captured =
+      Buffer.byteLength(result.stdout, 'utf8') +
+      Buffer.byteLength(result.stderr, 'utf8') +
+      Buffer.byteLength(reportText, 'utf8')
     if (captured > maxOutputBytes) {
       outputLimited = true
-      const room = Math.max(0, maxOutputBytes - Buffer.byteLength(result.stdout, 'utf8') - Buffer.byteLength(result.stderr, 'utf8'))
+      const room = Math.max(
+        0,
+        maxOutputBytes - Buffer.byteLength(result.stdout, 'utf8') - Buffer.byteLength(result.stderr, 'utf8'),
+      )
       reportText = Buffer.from(reportText, 'utf8').subarray(0, room).toString('utf8')
     }
   }
@@ -103,7 +107,12 @@ export async function runPlan({
   }
 }
 
-function mergeStatus(results: readonly RunResult[]): { status: RunResult['status']; timedOut: boolean; cancelled: boolean; outputLimited: boolean } {
+function mergeStatus(results: readonly RunResult[]): {
+  status: RunResult['status']
+  timedOut: boolean
+  cancelled: boolean
+  outputLimited: boolean
+} {
   const timedOut = results.some((run) => run.timedOut)
   const cancelled = results.some((run) => run.cancelled)
   const outputLimited = results.some((run) => run.outputLimited)
@@ -126,6 +135,7 @@ export async function executeSide({
   worktreePath,
   selection,
   adapter,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   profile,
   plans,
   logsDir,
@@ -166,9 +176,9 @@ export async function executeSide({
   }
 
   for (const entry of selection) {
-    const covered = results.some((run) => run.tests.some((test) => (
-      test.file === entry.file && (entry.id === undefined || test.id === entry.id)
-    )))
+    const covered = results.some((run) =>
+      run.tests.some((test) => test.file === entry.file && (entry.id === undefined || test.id === entry.id)),
+    )
     if (!covered && entry.id !== undefined) {
       const fallback: RunResult = {
         adapter: { id: adapter.id, version: adapter.version },

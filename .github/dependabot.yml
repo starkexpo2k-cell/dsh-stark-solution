@@ -7,10 +7,10 @@ updates:
     groups:
       dsh:
         patterns:
-          - "@deepseek-ai/*"
+          - '@deepseek-ai/*'
       dev:
         patterns:
-          - "*"
+          - '*'
   - package-ecosystem: github-actions
     directory: /
     schedule:

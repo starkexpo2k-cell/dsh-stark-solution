@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {
+      "file": "test/regression.test.mjs"
+    }
+  ]
+}

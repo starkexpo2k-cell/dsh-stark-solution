@@ -80,15 +80,20 @@ export function parseJUnitXml(xml: string): JUnitDocument | null {
   let match: RegExpExecArray | null
   let lastIndex = 0
   while ((match = tagPattern.exec(xml)) !== null) {
-    if (match.index !== lastIndex && xml.slice(lastIndex, match.index).trim() !== '' && !xml.slice(lastIndex, match.index).trim().startsWith('<')) {
+    if (
+      match.index !== lastIndex &&
+      xml.slice(lastIndex, match.index).trim() !== '' &&
+      !xml.slice(lastIndex, match.index).trim().startsWith('<')
+    ) {
       // Text outside tags is ignored (for example whitespace), non-whitespace text is tolerated inside failure bodies.
     }
     lastIndex = tagPattern.lastIndex
     const full = match[0]
-    if (!full.startsWith('<') || full.startsWith('<?') || full.startsWith('<!--') || full.startsWith('<![CDATA[')) continue
+    if (!full.startsWith('<') || full.startsWith('<?') || full.startsWith('<!--') || full.startsWith('<![CDATA['))
+      continue
     const closing = match[1] === '/'
     const rawName = match[2] ?? ''
-    const name = rawName.includes(':') ? rawName.split(':').pop() ?? rawName : rawName
+    const name = rawName.includes(':') ? (rawName.split(':').pop() ?? rawName) : rawName
     const attrs = parseAttributes(match[3] ?? '')
     const selfClosing = match[4] === '/'
     if (closing) {
@@ -143,8 +148,10 @@ export function parseJUnitXml(xml: string): JUnitDocument | null {
         message: '',
       }
       if (attrs.file !== undefined) testCase.file = attrs.file
-      if (attrs.time !== undefined && numberAttr(attrs.time) !== undefined) testCase.timeMs = (numberAttr(attrs.time) ?? 0) * 1000
-      if (attrs.status === 'notrun' || attrs.status === 'not-run' || attrs.status === 'disabled') testCase.status = 'skipped'
+      if (attrs.time !== undefined && numberAttr(attrs.time) !== undefined)
+        testCase.timeMs = (numberAttr(attrs.time) ?? 0) * 1000
+      if (attrs.status === 'notrun' || attrs.status === 'not-run' || attrs.status === 'disabled')
+        testCase.status = 'skipped'
       if (selfClosing) {
         cases.push(testCase)
       } else {
@@ -159,7 +166,13 @@ export function parseJUnitXml(xml: string): JUnitDocument | null {
       if (!selfClosing) stack.push(name)
       continue
     }
-    if (name === 'system-out' || name === 'system-err' || name === 'properties' || name === 'property' || name === 'testsuites') {
+    if (
+      name === 'system-out' ||
+      name === 'system-err' ||
+      name === 'properties' ||
+      name === 'property' ||
+      name === 'testsuites'
+    ) {
       if (!selfClosing) stack.push(name)
       continue
     }
@@ -180,7 +193,12 @@ function fileForCase(testCase: JUnitTestCase): string {
   if (testCase.file) return normalizePath(testCase.file)
   if (testCase.classname) {
     const normalized = normalizePath(testCase.classname)
-    if (/\.(test|spec)\.[cm]?[jt]sx?$/.test(normalized) || /_test\.go$/.test(normalized) || /^tests?\//.test(normalized) || normalized.endsWith('.py')) {
+    if (
+      /\.(test|spec)\.[cm]?[jt]sx?$/.test(normalized) ||
+      /_test\.go$/.test(normalized) ||
+      /^tests?\//.test(normalized) ||
+      normalized.endsWith('.py')
+    ) {
       return normalized
     }
     return normalized
@@ -193,14 +211,14 @@ function matchesSelection(file: string, id: string | undefined, testCase: JUnitT
   const classFile = normalizePath(testCase.classname)
   if (file !== caseFile && file !== classFile) return false
   if (id === undefined) return true
-  return testCase.name === id || `${testCase.classname} > ${testCase.name}` === id || `${testCase.classname}.${testCase.name}` === id
+  return (
+    testCase.name === id ||
+    `${testCase.classname} > ${testCase.name}` === id ||
+    `${testCase.classname}.${testCase.name}` === id
+  )
 }
 
-export function parseJUnitOutput(
-  raw: RawRun,
-  _plan: InvocationPlan,
-  selection: readonly TestSelection[],
-): RunResult {
+export function parseJUnitOutput(raw: RawRun, _plan: InvocationPlan, selection: readonly TestSelection[]): RunResult {
   const adapter = { id: 'junit-xml-v1', version: 1 }
   const conditions: ConditionCode[] = []
   const base = {
@@ -275,13 +293,18 @@ export function parseJUnitOutput(
   const suiteErrors = parsed.suites.reduce((sum, suite) => sum + suite.errors, 0)
   const failedCount = parsed.cases.filter((entry) => entry.status === 'failed').length
   const errorCount = parsed.cases.filter((entry) => entry.status === 'errored').length
-  const skippedCount = parsed.cases.filter((entry) => entry.status === 'skipped').length
   if (raw.exitCode !== null && parsed.cases.length > 0) {
     if (failedCount + errorCount === 0 && raw.exitCode !== 0) conditions.push('exit-code-mismatch')
     if (failedCount > 0 && raw.exitCode === 0) conditions.push('exit-code-mismatch')
   }
   if (suiteErrors > 0 && parsed.cases.length === errorCount) conditions.push('setup-error')
   if (/flakyFailure|rerunFailure|# RETRY/i.test(`${raw.stdout}\n${raw.stderr}`)) conditions.push('in-run-retry')
+  if (
+    /ERR_MODULE_NOT_FOUND|ModuleNotFoundError|Cannot find package|Cannot find module/i.test(
+      `${raw.stdout}\n${raw.stderr}\n${raw.reportText}`,
+    )
+  )
+    conditions.push('dependency-missing')
 
   const summary = {
     tests: tests.length,
@@ -301,7 +324,10 @@ export function parseJUnitOutput(
   }
 }
 
-function defaultProfileCommand(profile: string, files: readonly string[]): { executable: string; argv: string[]; env: Record<string, string> } {
+function defaultProfileCommand(
+  profile: string,
+  files: readonly string[],
+): { executable: string; argv: string[]; env: Record<string, string> } {
   if (profile === 'pytest') {
     return { executable: 'pytest', argv: ['-q', '--junitxml={REPORT_FILE}', ...files], env: {} }
   }
@@ -309,7 +335,11 @@ function defaultProfileCommand(profile: string, files: readonly string[]): { exe
     return { executable: 'vitest', argv: ['run', '--reporter=junit', '--outputFile={REPORT_FILE}', ...files], env: {} }
   }
   if (profile === 'jest') {
-    return { executable: 'jest', argv: ['--ci', '--reporters=default', '--reporters=jest-junit', ...files], env: { JEST_JUNIT_OUTPUT_FILE: '{REPORT_FILE}' } }
+    return {
+      executable: 'jest',
+      argv: ['--ci', '--reporters=default', '--reporters=jest-junit', ...files],
+      env: { JEST_JUNIT_OUTPUT_FILE: '{REPORT_FILE}' },
+    }
   }
   if (profile === 'go-test') {
     return { executable: 'gotestsum', argv: ['--junitfile', '{REPORT_FILE}', '--', ...files], env: {} }
@@ -317,7 +347,10 @@ function defaultProfileCommand(profile: string, files: readonly string[]): { exe
   return { executable: profile, argv: ['--junitxml={REPORT_FILE}', ...files], env: {} }
 }
 
-export function buildJUnitPlans(selection: readonly TestSelection[], profile: import('../core/types.js').CommandProfile): InvocationPlan[] {
+export function buildJUnitPlans(
+  selection: readonly TestSelection[],
+  profile: import('../core/types.js').CommandProfile,
+): InvocationPlan[] {
   const files = [...new Set(selection.map((entry) => entry.file))]
   const defaults = defaultProfileCommand(profile.id, files)
   const executable = profile.executable ?? defaults.executable
@@ -325,26 +358,37 @@ export function buildJUnitPlans(selection: readonly TestSelection[], profile: im
   const argv = rawArgv.map((part) => part.replaceAll('{FILES}', files.join(' ')))
   const setEnv = { ...defaults.env, ...(profile.envPolicy?.set ?? {}) }
   const allowedEnvKeys = profile.envPolicy?.allowed ?? ['PATH', 'SystemRoot', 'WINDIR', 'TEMP', 'TMP', 'LANG', 'LC_ALL']
-  return [{
-    id: `${profile.id}-junit`,
-    adapterId: 'junit-xml-v1',
-    files,
-    executable,
-    argv,
-    env: Object.fromEntries(Object.entries(setEnv).filter(([, value]) => value === '{REPORT_FILE}')),
-    allowedEnvKeys,
-    setEnv,
-    needsReportFile: true,
-  }]
+  return [
+    {
+      id: `${profile.id}-junit`,
+      adapterId: 'junit-xml-v1',
+      files,
+      executable,
+      argv,
+      env: Object.fromEntries(Object.entries(setEnv).filter(([, value]) => value === '{REPORT_FILE}')),
+      allowedEnvKeys,
+      setEnv,
+      needsReportFile: true,
+    },
+  ]
 }
 
 export const junitAdapter: RunnerAdapter = {
   id: 'junit-xml-v1',
   version: 1,
   runner: { name: 'junit-xml', ranges: ['pytest >=7', 'vitest >=1', 'jest >=29', 'gotestsum >=1'] },
-  builtInProfiles: ['pytest', 'vitest', 'jest', 'go-test'],
+  builtInProfiles: [],
   infrastructureFiles() {
-    return ['pytest.ini', 'pyproject.toml', 'conftest.py', 'vitest.config.ts', 'vitest.config.js', 'jest.config.js', 'jest.config.ts', 'go.mod']
+    return [
+      'pytest.ini',
+      'pyproject.toml',
+      'conftest.py',
+      'vitest.config.ts',
+      'vitest.config.js',
+      'jest.config.js',
+      'jest.config.ts',
+      'go.mod',
+    ]
   },
   buildPlan(selection, profile) {
     return buildJUnitPlans(selection, profile)

@@ -1,0 +1,11 @@
+pre-commit:
+  parallel: true
+  commands:
+    lint-staged:
+      run: npx lint-staged
+    gitleaks:
+      run: sh -c 'command -v gitleaks >/dev/null 2>&1 && gitleaks protect --staged --redact || true'
+commit-msg:
+  commands:
+    commitlint:
+      run: npx commitlint --edit {1}

@@ -40,7 +40,6 @@ function decide(baseTests, candidateTests, overrides = {}) {
     change: overrides.change ?? change,
     strictAssertions: overrides.strictAssertions ?? false,
     repeats: overrides.repeats ?? 1,
-    strictAssertions: overrides.strictAssertions ?? false,
     ...overrides.extra,
   })
 }
@@ -90,7 +89,10 @@ test('inconclusive for hooks, collection, timeout, output limit, crash, mismatch
     [['ambiguous-test-id'], [], 'ambiguous-test-id'],
   ]
   for (const [baseConditions, candidateConditions, expectedCode] of cases) {
-    const decision = decide([testObs('failed', 'assertion')], [testObs('passed')], { baseConditions, candidateConditions })
+    const decision = decide([testObs('failed', 'assertion')], [testObs('passed')], {
+      baseConditions,
+      candidateConditions,
+    })
     assert.equal(decision.verdict, 'inconclusive', expectedCode)
     assert.ok(codesOf(decision).includes(expectedCode), `${expectedCode}: ${codesOf(decision)}`)
   }

@@ -71,11 +71,7 @@ export async function resolveCommit(
   if (typeof commit !== 'string' || !HASH_PATTERN.test(commit)) {
     throw new TypeError('A full 40- or 64-character commit hash is required.')
   }
-  const result = await runGit(
-    repoRoot,
-    ['rev-parse', '--verify', '--end-of-options', `${commit}^{commit}`],
-    { signal },
-  )
+  const result = await runGit(repoRoot, ['rev-parse', '--verify', '--end-of-options', `${commit}^{commit}`], { signal })
   const resolved = result.stdout.trim().toLowerCase()
   if (resolved !== commit.toLowerCase()) {
     throw new TypeError(`The resolved commit does not match the requested full hash: ${commit}`)
@@ -98,12 +94,13 @@ export async function listChangedFiles(
   candidate: string,
   { signal }: { signal?: AbortSignal } = {},
 ): Promise<string[]> {
-  const result = await runGit(
-    repoRoot,
-    ['diff', '--name-only', '--no-renames', '-z', `${base}..${candidate}`],
-    { signal },
-  )
-  return result.stdout.split('\0').filter((entry) => entry.length > 0).map(normalizeGitPath)
+  const result = await runGit(repoRoot, ['diff', '--name-only', '--no-renames', '-z', `${base}..${candidate}`], {
+    signal,
+  })
+  return result.stdout
+    .split('\0')
+    .filter((entry) => entry.length > 0)
+    .map(normalizeGitPath)
 }
 
 export async function readBlobAtCommit(
@@ -112,11 +109,11 @@ export async function readBlobAtCommit(
   filePath: string,
   { signal }: { signal?: AbortSignal } = {},
 ): Promise<Buffer | null> {
-  const result = await runProcess(
-    'git',
-    ['-C', repoRoot, 'cat-file', '-p', `${commit}:${filePath}`],
-    { signal, timeoutMs: 30_000, maxOutputBytes: 8 * 1024 * 1024 },
-  )
+  const result = await runProcess('git', ['-C', repoRoot, 'cat-file', '-p', `${commit}:${filePath}`], {
+    signal,
+    timeoutMs: 30_000,
+    maxOutputBytes: 8 * 1024 * 1024,
+  })
   if (result.exitCode !== 0 || result.cancelled || result.timedOut || result.outputLimited) {
     if (result.exitCode === 128 || result.exitCode === 1) return null
     throw new GitOperationError('cat-file', result)
@@ -124,10 +121,7 @@ export async function readBlobAtCommit(
   return Buffer.from(result.stdout, 'utf8')
 }
 
-export async function remoteUrl(
-  repoRoot: string,
-  { signal }: { signal?: AbortSignal } = {},
-): Promise<string | null> {
+export async function remoteUrl(repoRoot: string, { signal }: { signal?: AbortSignal } = {}): Promise<string | null> {
   const result = await runProcess('git', ['-C', repoRoot, 'config', '--get', 'remote.origin.url'], {
     signal,
     timeoutMs: 10_000,
@@ -157,11 +151,11 @@ export function classifyGitFailure(error: unknown): 'git-write-denied' | 'worktr
   if (error instanceof GitOperationError) {
     const text = `${error.message}\n${error.stderrText}`.toLowerCase()
     if (
-      text.includes('permission denied')
-      || text.includes('operation not permitted')
-      || text.includes('read-only file system')
-      || text.includes('eacces')
-      || text.includes('eperm')
+      text.includes('permission denied') ||
+      text.includes('operation not permitted') ||
+      text.includes('read-only file system') ||
+      text.includes('eacces') ||
+      text.includes('eperm')
     ) {
       return 'git-write-denied'
     }

@@ -1,7 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import Ajv2020 from 'ajv/dist/2020.js'
-import { createEmptyReport, renderCtrf, renderJunit, renderReportJson, renderReportMarkdown } from '../lib/core/report.js'
+import {
+  createEmptyReport,
+  renderCtrf,
+  renderJunit,
+  renderReportJson,
+  renderReportMarkdown,
+} from '../lib/core/report.js'
 import { readSchema } from '../lib/core/schema.js'
 import { redactExcerpt, redactText, boundUtf8 } from '../lib/core/redact.js'
 
@@ -11,7 +17,9 @@ const validate = ajv.compile(schema)
 
 function sampleReport() {
   const report = createEmptyReport(new Date('2026-12-30T10:00:00.000Z'), 'verified')
-  report.reasons = [{ code: 'fail-to-pass', message: 'At least one selected test failed on base and passed on candidate.' }]
+  report.reasons = [
+    { code: 'fail-to-pass', message: 'At least one selected test failed on base and passed on candidate.' },
+  ]
   report.warnings = ['candidate-modifies-existing-test']
   report.repository = { root: '/repo', remote: 'https://example.invalid/owner/repo.git' }
   report.revisions = {
@@ -22,7 +30,9 @@ function sampleReport() {
   report.selection = { tests: [{ file: 'test/a.test.mjs', id: 't' }], provenance: 'explicit' }
   report.testOverlay = {
     mode: 'candidate-to-base',
-    files: [{ path: 'test/a.test.mjs', baseHash: null, candidateHash: `sha256:${'e'.repeat(64)}`, overlayApplied: true }],
+    files: [
+      { path: 'test/a.test.mjs', baseHash: null, candidateHash: `sha256:${'e'.repeat(64)}`, overlayApplied: true },
+    ],
   }
   report.commandProfile = {
     id: 'node-test',
@@ -53,14 +63,16 @@ function sampleReport() {
       log: { truncated: false, path: null },
     },
   }
-  report.tests = [{
-    file: 'test/a.test.mjs',
-    id: 't',
-    rawId: 't',
-    base: { status: 'failed', failureKind: 'assertion', durationMs: 3, excerpt: 'AssertionError' },
-    candidate: { status: 'passed', durationMs: 2 },
-    transition: 'fail-to-pass',
-  }]
+  report.tests = [
+    {
+      file: 'test/a.test.mjs',
+      id: 't',
+      rawId: 't',
+      base: { status: 'failed', failureKind: 'assertion', durationMs: 3, excerpt: 'AssertionError' },
+      candidate: { status: 'passed', durationMs: 2 },
+      transition: 'fail-to-pass',
+    },
+  ]
   report.determinism = { repeats: 1, controlRun: false, attempts: [] }
   report.environment.runner = { name: 'node:test', version: '>=24.22.3 <25' }
   report.environment.git = '2.43.0'
@@ -76,7 +88,12 @@ test('report v2 validates against schema/stark-proof-v2.json', () => {
 test('minimal blocked and error reports also validate against the schema', () => {
   for (const verdict of ['blocked', 'error', 'inconclusive', 'not_verified']) {
     const report = createEmptyReport(new Date(), verdict)
-    report.reasons = [{ code: verdict === 'blocked' ? 'approval-rejected' : verdict === 'error' ? 'internal-error' : 'timeout', message: 'x' }]
+    report.reasons = [
+      {
+        code: verdict === 'blocked' ? 'approval-rejected' : verdict === 'error' ? 'internal-error' : 'timeout',
+        message: 'x',
+      },
+    ]
     assert.equal(validate(report), true, JSON.stringify(validate.errors, null, 2))
   }
 })

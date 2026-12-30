@@ -1,0 +1,63 @@
+name: Bug report
+description: Report incorrect StarkProof behavior or a crash.
+title: 'fix: '
+labels: [fix, triage]
+body:
+  - type: markdown
+    attributes:
+      value: Do not paste secrets, private repository contents, or raw logs with tokens. Reports include only selected tests and redacted excerpts.
+  - type: input
+    id: version
+    attributes:
+      label: StarkProof version
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      placeholder: 24.22.3
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Linux (Ubuntu)
+        - macOS
+        - Windows
+        - Other (describe below)
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: Redact repository paths if private.
+      render: sh
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Paste the report verdict and reason codes if available.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues.
+          required: true
+        - label: This is not a security vulnerability (see SECURITY.md).
+          required: true

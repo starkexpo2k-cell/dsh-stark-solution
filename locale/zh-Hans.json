@@ -1,5 +1,10 @@
 {
   "locale": "zh-Hans",
+  "meta": {
+    "title": "Stark Solution",
+    "description": "StarkProof：面向编码智能体与 DeepSeek Harness 的本地优先回归测试证明工具。在临时工作树中验证两个不可变提交上的选定测试。",
+    "detail": "StarkProof 对比基准提交与候选提交上显式选定的回归测试。只有在基准提交失败且候选提交通过，并且没有使结果失效的环境、收集、超时或分类问题时，才返回已验证。"
+  },
   "toolName": "stark_proof",
   "displayReason": "允许 StarkProof 在两个临时工作树中运行选定的测试吗？",
   "backgroundStarted": "StarkProof 已在后台启动（任务 {{jobId}}）。请读取任务结果以获取结论。",

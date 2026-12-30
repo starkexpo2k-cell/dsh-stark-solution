@@ -43,12 +43,18 @@ test('CLI prove returns exit 0 JSON, validates against schema, and writes --out 
   const outDir = join(repo.parent, 'reports')
   const result = await runCli([
     'prove',
-    '--repo', repo.dir,
-    '--base', repo.baseCommit,
-    '--candidate', repo.candidateCommit,
-    '--test', 'test/regression.test.mjs',
-    '--out', outFile,
-    '--out-dir', outDir,
+    '--repo',
+    repo.dir,
+    '--base',
+    repo.baseCommit,
+    '--candidate',
+    repo.candidateCommit,
+    '--test',
+    'test/regression.test.mjs',
+    '--out',
+    outFile,
+    '--out-dir',
+    outDir,
   ])
   assert.equal(result.exitCode, 0, result.stderr)
   const report = JSON.parse(result.stdout)
@@ -60,12 +66,24 @@ test('CLI prove returns exit 0 JSON, validates against schema, and writes --out 
   const fileReport = JSON.parse(await readFile(outFile, 'utf8'))
   assert.equal(fileReport.verdict, 'verified')
   const dirEntries = await import('node:fs/promises').then((fs) => fs.readdir(outDir))
-  assert.equal(dirEntries.some((name) => name.endsWith('-verified.json')), true)
+  assert.equal(
+    dirEntries.some((name) => name.endsWith('-verified.json')),
+    true,
+  )
 })
 
 test('CLI supports markdown, ctrf, junit formats and explain/schema/adapters commands', async (t) => {
   const repo = await makeRegressionRepo(t, 'stark-cli-formats-')
-  const args = ['--repo', repo.dir, '--base', repo.baseCommit, '--candidate', repo.candidateCommit, '--test', 'test/regression.test.mjs']
+  const args = [
+    '--repo',
+    repo.dir,
+    '--base',
+    repo.baseCommit,
+    '--candidate',
+    repo.candidateCommit,
+    '--test',
+    'test/regression.test.mjs',
+  ]
   const markdown = await runCli([...args, '--format', 'markdown'])
   assert.equal(markdown.exitCode, 0, markdown.stderr)
   assert.match(markdown.stdout, /# StarkProof result/)
@@ -110,31 +128,68 @@ test('CLI exit codes and usage errors follow DEC-04', async (t) => {
   assert.match(unknown.stderr, /Unknown command/)
 
   const unsafe = await runCli([
-    'prove', '--repo', '/tmp', '--base', 'a'.repeat(40), '--candidate', 'b'.repeat(40), '--test', '../escape.test.mjs',
+    'prove',
+    '--repo',
+    '/tmp',
+    '--base',
+    'a'.repeat(40),
+    '--candidate',
+    'b'.repeat(40),
+    '--test',
+    '../escape.test.mjs',
   ])
   assert.equal(unsafe.exitCode, 64)
   assert.equal(unsafe.stdout, '')
 
   const repo = await createRepo(t, 'stark-cli-exit-')
   await repo.write('src/value.mjs', 'export const value = 1\n')
-  await repo.write('test/pass.test.mjs', "import test from 'node:test'\nimport assert from 'node:assert/strict'\nimport { value } from '../src/value.mjs'\ntest('passes', () => assert.equal(value, 1))\n")
+  await repo.write(
+    'test/pass.test.mjs',
+    "import test from 'node:test'\nimport assert from 'node:assert/strict'\nimport { value } from '../src/value.mjs'\ntest('passes', () => assert.equal(value, 1))\n",
+  )
   const base = await repo.commit('base')
   await repo.write('src/value.mjs', 'export const value = 1\n// touched\n')
   const candidate = await repo.commit('candidate')
-  const notVerified = await runCli(['prove', '--repo', repo.dir, '--base', base, '--candidate', candidate, '--test', 'test/pass.test.mjs'])
+  const notVerified = await runCli([
+    'prove',
+    '--repo',
+    repo.dir,
+    '--base',
+    base,
+    '--candidate',
+    candidate,
+    '--test',
+    'test/pass.test.mjs',
+  ])
   assert.equal(notVerified.exitCode, 1)
   assert.equal(JSON.parse(notVerified.stdout).verdict, 'not_verified')
 
-  await repo.write('test/broken.test.mjs', "import { missing } from 'no-such-package-xyz'\nimport test from 'node:test'\ntest('x', () => missing())\n")
-  const dep = await runCli(['prove', '--repo', repo.dir, '--base', base, '--candidate', candidate, '--test', 'test/broken.test.mjs'])
+  await repo.write(
+    'test/broken.test.mjs',
+    "import { missing } from 'no-such-package-xyz'\nimport test from 'node:test'\ntest('x', () => missing())\n",
+  )
+  const dep = await runCli([
+    'prove',
+    '--repo',
+    repo.dir,
+    '--base',
+    base,
+    '--candidate',
+    candidate,
+    '--test',
+    'test/broken.test.mjs',
+  ])
   assert.equal(dep.exitCode, 3)
   assert.equal(JSON.parse(dep.stdout).verdict, 'blocked')
 })
 
 test('CLI config precedence: CLI > repo config > user config > built-in', async (t) => {
   const repo = await createRepo(t, 'stark-cli-config-')
-  await repo.write('src/value.mjs', "export const value = null\n")
-  await repo.write('test/crash.test.mjs', "import test from 'node:test'\nimport assert from 'node:assert/strict'\nimport { value } from '../src/value.mjs'\ntest('crash', () => assert.equal(value.fixed, true))\n")
+  await repo.write('src/value.mjs', 'export const value = null\n')
+  await repo.write(
+    'test/crash.test.mjs',
+    "import test from 'node:test'\nimport assert from 'node:assert/strict'\nimport { value } from '../src/value.mjs'\ntest('crash', () => assert.equal(value.fixed, true))\n",
+  )
   const base = await repo.commit('base crash')
   await repo.write('src/value.mjs', 'export const value = { fixed: true }\n')
   const candidate = await repo.commit('fix crash')
@@ -143,7 +198,10 @@ test('CLI config precedence: CLI > repo config > user config > built-in', async 
   const home = await mkdtemp(join(tmpdir(), 'stark-cli-home-cfg-'))
   t.after(() => rm(home, { recursive: true, force: true }))
   await mkdir(join(home, '.config', 'stark-proof'), { recursive: true })
-  await writeFile(join(home, '.config', 'stark-proof', 'config.json'), JSON.stringify({ strictAssertions: true, format: 'markdown' }))
+  await writeFile(
+    join(home, '.config', 'stark-proof', 'config.json'),
+    JSON.stringify({ strictAssertions: true, format: 'markdown' }),
+  )
 
   const userApplied = await runCli(args, { HOME: home })
   assert.equal(userApplied.exitCode, 2, userApplied.stderr)
@@ -165,19 +223,31 @@ test('CLI config precedence: CLI > repo config > user config > built-in', async 
 test('CLI --test file#id selects a narrow test and skips slow tests in the same file', async (t) => {
   const repo = await createRepo(t, 'stark-cli-id-')
   await repo.write('src/value.mjs', 'export const value = false\n')
-  await repo.write('test/mixed.test.mjs', `import test from 'node:test'
+  await repo.write(
+    'test/mixed.test.mjs',
+    `import test from 'node:test'
 import assert from 'node:assert/strict'
 import { value } from '../src/value.mjs'
 test('fast target', () => assert.equal(value, true))
 test('slow unrelated', async () => { await new Promise((resolve) => setTimeout(resolve, 2500)); assert.ok(true) })
-`)
+`,
+  )
   const base = await repo.commit('base')
   await repo.write('src/value.mjs', 'export const value = true\n')
   const candidate = await repo.commit('fix')
   const started = Date.now()
   const result = await runCli([
-    'prove', '--repo', repo.dir, '--base', base, '--candidate', candidate,
-    '--test', 'test/mixed.test.mjs#fast target', '--timeout-ms', '1500',
+    'prove',
+    '--repo',
+    repo.dir,
+    '--base',
+    base,
+    '--candidate',
+    candidate,
+    '--test',
+    'test/mixed.test.mjs#fast target',
+    '--timeout-ms',
+    '1500',
   ])
   const elapsed = Date.now() - started
   assert.equal(result.exitCode, 0, result.stderr)

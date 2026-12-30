@@ -1,0 +1,8 @@
+{
+  "tests": [
+    {
+      "file": "test/a.test.mjs",
+      "id": "does-not-exist"
+    }
+  ]
+}

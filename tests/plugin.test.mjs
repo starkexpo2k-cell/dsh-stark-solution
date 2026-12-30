@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { assertObjectJsonSchema, assertSupportedJsonSchema } from '@deepseek-ai/dsh-tools'
-import * as plugin from '../lib/dsh/plugin.js'
+import * as plugin from '../lib/index.js'
 import { createStarkProofTool, OUTPUT_SCHEMA } from '../lib/dsh/plugin.js'
 import { createEmptyReport } from '../lib/core/report.js'
 
@@ -19,19 +19,25 @@ const request = {
 function makeReport(verdict = 'verified') {
   const report = createEmptyReport(new Date('2026-12-30T10:00:00.000Z'), verdict)
   report.reasons = [{ code: verdict === 'verified' ? 'fail-to-pass' : 'approval-rejected', message: 'ok' }]
-  report.tests = [{
-    file: 'test/regression.test.mjs',
-    id: 'regression is fixed',
-    rawId: 'regression is fixed',
-    base: { status: 'failed', failureKind: 'assertion' },
-    candidate: { status: 'passed' },
-    transition: 'fail-to-pass',
-  }]
+  report.tests = [
+    {
+      file: 'test/regression.test.mjs',
+      id: 'regression is fixed',
+      rawId: 'regression is fixed',
+      base: { status: 'failed', failureKind: 'assertion' },
+      candidate: { status: 'passed' },
+      transition: 'fail-to-pass',
+    },
+  ]
   report.runs = {
     base: {
       adapter: { id: 'node-test-reporter-v2', version: 1 },
-      status: 'completed', exitCode: 1, signal: null, durationMs: 5,
-      conditions: [], summary: { tests: 1, passed: 0, failed: 1, errored: 0, skipped: 0, notRun: 0 },
+      status: 'completed',
+      exitCode: 1,
+      signal: null,
+      durationMs: 5,
+      conditions: [],
+      summary: { tests: 1, passed: 0, failed: 1, errored: 0, skipped: 0, notRun: 0 },
       log: { truncated: false, path: null },
     },
     candidate: null,
@@ -47,7 +53,12 @@ test('package root exports the Cordis plugin contract without a default export',
   let registered
   const dispose = () => {}
   plugin.apply({
-    tools: { register: (tool) => { registered = tool; return dispose } },
+    tools: {
+      register: (tool) => {
+        registered = tool
+        return dispose
+      },
+    },
     approval: { request: async () => 'allowed-once' },
   })
   assert.equal(registered.name, 'stark_proof')
@@ -56,6 +67,7 @@ test('package root exports the Cordis plugin contract without a default export',
 
 test('tool schemas stay inside the DSH JSON Schema subset', () => {
   const tool = createStarkProofTool({ approval: { request: async () => 'allowed-once' } })
+  assert.match(tool.description, /StarkProof/)
   assert.doesNotThrow(() => assertSupportedJsonSchema(tool.parameters))
   assert.doesNotThrow(() => assertObjectJsonSchema(tool.parameters))
   assert.doesNotThrow(() => assertSupportedJsonSchema(tool.output.schema))
@@ -132,7 +144,12 @@ test('all non-grant approval outcomes become structured blocked results, never t
 test('missing active agent and invalid input return structured blocked results without requesting approval', async () => {
   let approvalCalled = false
   const tool = createStarkProofTool({
-    approval: { request: async () => { approvalCalled = true; return 'allowed-once' } },
+    approval: {
+      request: async () => {
+        approvalCalled = true
+        return 'allowed-once'
+      },
+    },
     proofRunner: async () => makeReport(),
   })
   const noAgent = await tool.execute(request, {})
@@ -149,7 +166,11 @@ test('missing active agent and invalid input return structured blocked results w
 
 test('approval service failure fails closed as unavailable', async () => {
   const tool = createStarkProofTool({
-    approval: { request: async () => { throw new Error('no open turn') } },
+    approval: {
+      request: async () => {
+        throw new Error('no open turn')
+      },
+    },
     proofRunner: async () => makeReport(),
   })
   const result = await tool.execute(request, { agent: {} })
@@ -172,7 +193,9 @@ test('honours exec.signal and reports internal errors as error results', async (
 
   const failing = createStarkProofTool({
     approval: { request: async () => 'allowed-once' },
-    proofRunner: async () => { throw new Error('boom') },
+    proofRunner: async () => {
+      throw new Error('boom')
+    },
   })
   const failed = await failing.execute(request, { agent: {} })
   assert.equal(failed.verdict, 'error')
@@ -185,7 +208,12 @@ test('background mode starts a host job, reports progress, and settles with the 
   const progress = []
   const tool = createStarkProofTool({
     approval: { request: async () => 'allowed-once' },
-    getJobs: () => ({ start: (value) => { spec = value; return 'job-42' } }),
+    getJobs: () => ({
+      start: (value) => {
+        spec = value
+        return 'job-42'
+      },
+    }),
     proofRunner: async (_input, options) => {
       options.progress('base done')
       return makeReport('verified')
@@ -211,7 +239,12 @@ test('background cancellation forwards abort to the proof runner', async () => {
   let observedSignal
   const tool = createStarkProofTool({
     approval: { request: async () => 'allowed-once' },
-    getJobs: () => ({ start: (value) => { spec = value; return 'job-7' } }),
+    getJobs: () => ({
+      start: (value) => {
+        spec = value
+        return 'job-7'
+      },
+    }),
     proofRunner: async (_input, options) => {
       observedSignal = options.signal
       await new Promise((resolve) => {

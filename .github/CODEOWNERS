@@ -1,1 +1,6 @@
 * @starkexpo2k-cell
+/src/core/verdict.ts @starkexpo2k-cell
+/src/core/contract.ts @starkexpo2k-cell
+/tests/fixtures/ @starkexpo2k-cell
+/src/dsh/approval.ts @starkexpo2k-cell
+/.github/workflows/ @starkexpo2k-cell

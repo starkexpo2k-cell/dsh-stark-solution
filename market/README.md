@@ -1,6 +1,6 @@
 # Market metadata
 
-`plugins.txt` lists the public repository for the DSH plugin market generator. `index.json` is the checked-in output for this repository's own custom index, with icons under `icons/`.
+`plugins.txt` lists the public repository for the DSH plugin market generator. `index.json` is the checked-in output for this repository's own custom index in format 1, with icons under `icons/`. `tests/market.test.mjs` validates `index.json` with `parseMarketIndex` from `@deepseek-ai/dsh-plugin-market-index` against the GitHub Pages index URL.
 
 To regenerate with the official generator from a DSH source checkout:
 

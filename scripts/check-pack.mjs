@@ -14,14 +14,28 @@ try {
   const packed = JSON.parse(stdout)[0]
   const files = packed.files.map((file) => file.path)
   for (const required of [
-    'package.json', 'cordis.patch.yml', 'lib/dsh/plugin.js', 'lib/core/proof.js',
-    'lib/cli/main.js', 'bin/stark-proof.mjs', 'schema/stark-proof-v2.json', 'README.md', 'LICENSE',
+    'package.json',
+    'cordis.patch.yml',
+    'lib/index.js',
+    'lib/dsh/plugin.js',
+    'lib/core/proof.js',
+    'lib/cli/main.js',
+    'bin/stark-proof.mjs',
+    'schema/stark-proof-v2.json',
+    'README.md',
+    'LICENSE',
   ]) {
     assert.ok(files.includes(required), `missing packed file: ${required}`)
   }
   assert.equal(files.includes('package-lock.json'), false)
-  assert.equal(files.some((file) => file.startsWith('tests/')), false)
-  assert.equal(files.some((file) => file.startsWith('src/')), false)
+  assert.equal(
+    files.some((file) => file.startsWith('tests/')),
+    false,
+  )
+  assert.equal(
+    files.some((file) => file.startsWith('src/')),
+    false,
+  )
 
   const tarball = join(work, packed.filename)
   await exec('tar', ['-xzf', tarball, '-C', work])

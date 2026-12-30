@@ -4,8 +4,19 @@ import { ProfileError } from '../core/errors.js'
 import type { CommandProfile, RunnerAdapter, TestSelection, InvocationPlan } from '../core/types.js'
 import { nodeTestAdapter } from './node-test.js'
 import { junitAdapter } from './junit.js'
+import { pytestAdapter } from './pytest.js'
+import { vitestAdapter } from './vitest.js'
+import { jestAdapter } from './jest.js'
+import { goTestAdapter } from './go-test.js'
 
-const ADAPTERS: readonly RunnerAdapter[] = [nodeTestAdapter, junitAdapter]
+const ADAPTERS: readonly RunnerAdapter[] = [
+  nodeTestAdapter,
+  pytestAdapter,
+  vitestAdapter,
+  jestAdapter,
+  goTestAdapter,
+  junitAdapter,
+]
 
 export function listAdapters(): readonly RunnerAdapter[] {
   return ADAPTERS
@@ -28,7 +39,7 @@ export async function loadProfile(profileValue: string): Promise<CommandProfile>
   try {
     raw = await readFile(resolve(profileValue), 'utf8')
   } catch (error) {
-    throw new ProfileError(`Profile "${profileValue}" is not a built-in profile and could not be read as a file.`, )
+    throw new ProfileError(`Profile "${profileValue}" is not a built-in profile and could not be read as a file.`)
   }
   let parsed: unknown
   try {
@@ -65,7 +76,8 @@ export async function loadProfile(profileValue: string): Promise<CommandProfile>
     profile.argv = [...record.argv] as string[]
   }
   if (record.cwd !== undefined) {
-    if (typeof record.cwd !== 'string' || record.cwd.includes('\0')) throw new ProfileError('Profile cwd must be a string.')
+    if (typeof record.cwd !== 'string' || record.cwd.includes('\0'))
+      throw new ProfileError('Profile cwd must be a string.')
     profile.cwd = record.cwd
   }
   if (record.envPolicy !== undefined) {
@@ -75,7 +87,10 @@ export async function loadProfile(profileValue: string): Promise<CommandProfile>
     const envPolicy = record.envPolicy as Record<string, unknown>
     const result: { allowed?: string[]; set?: Record<string, string> } = {}
     if (envPolicy.allowed !== undefined) {
-      if (!Array.isArray(envPolicy.allowed) || envPolicy.allowed.some((key) => typeof key !== 'string' || key.includes('='))) {
+      if (
+        !Array.isArray(envPolicy.allowed) ||
+        envPolicy.allowed.some((key) => typeof key !== 'string' || key.includes('='))
+      ) {
         throw new ProfileError('Profile envPolicy.allowed must be an array of environment variable names.')
       }
       result.allowed = [...envPolicy.allowed] as string[]

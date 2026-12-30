@@ -207,10 +207,12 @@ export function renderReportMarkdown(report: ProofReport): string {
   if (report.reasons.length === 0) {
     lines.push('No reasons were recorded.')
   } else {
-    lines.push(table(
-      ['Code', 'Message', 'How to fix'],
-      report.reasons.map((reason) => [reason.code, reason.message, hintFor(reason.code)]),
-    ))
+    lines.push(
+      table(
+        ['Code', 'Message', 'How to fix'],
+        report.reasons.map((reason) => [reason.code, reason.message, hintFor(reason.code)]),
+      ),
+    )
   }
   lines.push('')
 
@@ -223,13 +225,15 @@ export function renderReportMarkdown(report: ProofReport): string {
 
   lines.push('## Revisions')
   lines.push('')
-  lines.push(table(
-    ['Side', 'Commit', 'Tree'],
-    [
-      ['Base', report.revisions.base.commit ?? 'unknown', report.revisions.base.tree ?? 'unknown'],
-      ['Candidate', report.revisions.candidate.commit ?? 'unknown', report.revisions.candidate.tree ?? 'unknown'],
-    ],
-  ))
+  lines.push(
+    table(
+      ['Side', 'Commit', 'Tree'],
+      [
+        ['Base', report.revisions.base.commit ?? 'unknown', report.revisions.base.tree ?? 'unknown'],
+        ['Candidate', report.revisions.candidate.commit ?? 'unknown', report.revisions.candidate.tree ?? 'unknown'],
+      ],
+    ),
+  )
   lines.push('')
 
   lines.push('## Tests')
@@ -237,16 +241,18 @@ export function renderReportMarkdown(report: ProofReport): string {
   if (report.tests.length === 0) {
     lines.push('No test transitions were recorded.')
   } else {
-    lines.push(table(
-      ['File', 'Test', 'Base', 'Candidate', 'Transition'],
-      report.tests.map((test) => [
-        test.file,
-        test.id,
-        test.base.failureKind ? `${test.base.status} (${test.base.failureKind})` : test.base.status,
-        test.candidate.status,
-        test.transition,
-      ]),
-    ))
+    lines.push(
+      table(
+        ['File', 'Test', 'Base', 'Candidate', 'Transition'],
+        report.tests.map((test) => [
+          test.file,
+          test.id,
+          test.base.failureKind ? `${test.base.status} (${test.base.failureKind})` : test.base.status,
+          test.candidate.status,
+          test.transition,
+        ]),
+      ),
+    )
   }
   lines.push('')
 
@@ -255,31 +261,35 @@ export function renderReportMarkdown(report: ProofReport): string {
   if (report.testOverlay.files.length === 0) {
     lines.push('No test files were overlaid.')
   } else {
-    lines.push(table(
-      ['Path', 'Base hash', 'Candidate hash', 'Overlaid'],
-      report.testOverlay.files.map((file) => [
-        file.path,
-        file.baseHash ?? '(missing)',
-        file.candidateHash,
-        file.overlayApplied ? 'yes' : 'no',
-      ]),
-    ))
+    lines.push(
+      table(
+        ['Path', 'Base hash', 'Candidate hash', 'Overlaid'],
+        report.testOverlay.files.map((file) => [
+          file.path,
+          file.baseHash ?? '(missing)',
+          file.candidateHash,
+          file.overlayApplied ? 'yes' : 'no',
+        ]),
+      ),
+    )
   }
   lines.push('')
 
   lines.push('## Environment')
   lines.push('')
-  lines.push(table(
-    ['Field', 'Value'],
-    [
-      ['Runtime', `${report.environment.runtime.name} ${report.environment.runtime.version}`],
-      ['Runner', `${report.environment.runner.name} ${report.environment.runner.version}`],
-      ['OS', `${report.environment.os} ${report.environment.arch}`],
-      ['Git', report.environment.git],
-      ['TZ', report.environment.tz],
-      ['Dependency policy', report.dependencyPolicy],
-    ],
-  ))
+  lines.push(
+    table(
+      ['Field', 'Value'],
+      [
+        ['Runtime', `${report.environment.runtime.name} ${report.environment.runtime.version}`],
+        ['Runner', `${report.environment.runner.name} ${report.environment.runner.version}`],
+        ['OS', `${report.environment.os} ${report.environment.arch}`],
+        ['Git', report.environment.git],
+        ['TZ', report.environment.tz],
+        ['Dependency policy', report.dependencyPolicy],
+      ],
+    ),
+  )
   lines.push('')
 
   if (report.commandProfile) {
@@ -321,20 +331,23 @@ export function renderReportMarkdown(report: ProofReport): string {
     for (const error of report.cleanup.errors) lines.push(`- ${error}`)
   }
   lines.push('')
-  lines.push('This report covers only the selected tests on the two listed commits. It does not prove the whole patch is correct.')
+  lines.push(
+    'This report covers only the selected tests on the two listed commits. It does not prove the whole patch is correct.',
+  )
   lines.push('')
   return lines.join('\n')
 }
 
 export function renderCtrf(report: ProofReport): Record<string, unknown> {
   const tests = report.tests.map((test) => {
-    const status = test.candidate.status === 'passed'
-      ? 'passed'
-      : test.candidate.status === 'skipped'
-        ? 'skipped'
-        : test.candidate.status === 'not-run'
-          ? 'other'
-          : 'failed'
+    const status =
+      test.candidate.status === 'passed'
+        ? 'passed'
+        : test.candidate.status === 'skipped'
+          ? 'skipped'
+          : test.candidate.status === 'not-run'
+            ? 'other'
+            : 'failed'
     const entry: Record<string, unknown> = {
       name: test.id,
       status,
@@ -362,7 +375,9 @@ export function renderCtrf(report: ProofReport): Record<string, unknown> {
 }
 
 export function renderJunit(report: ProofReport): string {
-  const failures = report.tests.filter((test) => test.candidate.status !== 'passed' && test.candidate.status !== 'skipped')
+  const failures = report.tests.filter(
+    (test) => test.candidate.status !== 'passed' && test.candidate.status !== 'skipped',
+  )
   const skipped = report.tests.filter((test) => test.candidate.status === 'skipped')
   const cases = report.tests.map((test) => {
     const name = escapeXml(`${test.file}#${test.id}`)
@@ -422,13 +437,30 @@ export function renderSarif(report: ProofReport): string {
       })
     }
   }
-  return `${JSON.stringify({
-    $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
-    version: '2.1.0',
-    runs: [{
-      tool: { driver: { name: 'StarkProof', version: report.tool.version, informationUri: 'https://github.com/starkexpo2k-cell/dsh-stark-solution', rules } },
-      results,
-      properties: { verdict: report.verdict, baseCommit: report.revisions.base.commit, candidateCommit: report.revisions.candidate.commit },
-    }],
-  }, null, 2)}\n`
+  return `${JSON.stringify(
+    {
+      $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+      version: '2.1.0',
+      runs: [
+        {
+          tool: {
+            driver: {
+              name: 'StarkProof',
+              version: report.tool.version,
+              informationUri: 'https://github.com/starkexpo2k-cell/dsh-stark-solution',
+              rules,
+            },
+          },
+          results,
+          properties: {
+            verdict: report.verdict,
+            baseCommit: report.revisions.base.commit,
+            candidateCommit: report.revisions.candidate.commit,
+          },
+        },
+      ],
+    },
+    null,
+    2,
+  )}\n`
 }

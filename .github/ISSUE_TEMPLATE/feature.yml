@@ -1,0 +1,43 @@
+name: Feature request
+description: Propose a new capability or behavior.
+title: 'feat: '
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: StarkProof is local-first and dependency-free. Proposals that add network calls, telemetry, or model calls in the core are out of scope.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What workflow is blocked or unclear today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Describe the behavior. Mention schema or reason-code impact if any.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI
+        - DSH plugin
+        - Adapters
+        - Report schema or formats
+        - Mutation audit
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I read CONTRIBUTING.md and the PRD scope.
+          required: true

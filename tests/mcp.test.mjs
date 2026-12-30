@@ -13,8 +13,12 @@ function spawnMcp(lines, args = ['mcp', '--allow-unattended']) {
     const child = spawn(process.execPath, [cli, ...args], { stdio: ['pipe', 'pipe', 'pipe'] })
     let stdout = ''
     let stderr = ''
-    child.stdout.on('data', (chunk) => { stdout += chunk })
-    child.stderr.on('data', (chunk) => { stderr += chunk })
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk
+    })
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk
+    })
     child.on('error', reject)
     child.on('close', (exitCode) => resolve({ exitCode, stdout, stderr }))
     child.stdin.end(`${lines.map((line) => JSON.stringify(line)).join('\n')}\n`)
@@ -22,7 +26,9 @@ function spawnMcp(lines, args = ['mcp', '--allow-unattended']) {
 }
 
 test('MCP handler serves initialize, tools/list, ping, errors, and invalid tools/call', async () => {
-  const init = JSON.parse(await handleMcpRequest(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })))
+  const init = JSON.parse(
+    await handleMcpRequest(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })),
+  )
   assert.equal(init.result.protocolVersion, '2025-06-18')
   assert.equal(init.result.serverInfo.name, 'stark-proof')
   assert.deepEqual(init.result.capabilities, { tools: {} })
@@ -39,15 +45,28 @@ test('MCP handler serves initialize, tools/list, ping, errors, and invalid tools
 
   const unknown = JSON.parse(await handleMcpRequest(JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'nope' })))
   assert.equal(unknown.error.code, -32601)
-  const badTool = JSON.parse(await handleMcpRequest(JSON.stringify({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'other', arguments: {} } })))
+  const badTool = JSON.parse(
+    await handleMcpRequest(
+      JSON.stringify({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'other', arguments: {} } }),
+    ),
+  )
   assert.equal(badTool.error.code, -32602)
   const parseError = JSON.parse(await handleMcpRequest('{not json'))
   assert.equal(parseError.error.code, -32700)
 
-  const invalid = JSON.parse(await handleMcpRequest(JSON.stringify({
-    jsonrpc: '2.0', id: 6, method: 'tools/call',
-    params: { name: 'stark_proof', arguments: { repoPath: '/repo', baseCommit: 'main', candidateCommit: 'dev', tests: [] } },
-  })))
+  const invalid = JSON.parse(
+    await handleMcpRequest(
+      JSON.stringify({
+        jsonrpc: '2.0',
+        id: 6,
+        method: 'tools/call',
+        params: {
+          name: 'stark_proof',
+          arguments: { repoPath: '/repo', baseCommit: 'main', candidateCommit: 'dev', tests: [] },
+        },
+      }),
+    ),
+  )
   assert.equal(invalid.result.structuredContent.verdict, 'blocked')
   assert.equal(invalid.result.structuredContent.reasons[0].code, 'invalid-input')
 })
@@ -69,12 +88,26 @@ test('MCP stdio server runs a real proof end to end and requires --allow-unatten
     { jsonrpc: '2.0', method: 'notifications/initialized' },
     { jsonrpc: '2.0', id: 2, method: 'tools/list' },
     {
-      jsonrpc: '2.0', id: 3, method: 'tools/call',
-      params: { name: 'stark_proof', arguments: { repoPath: repo.dir, baseCommit, candidateCommit, tests: [{ file: 'test/regression.test.mjs' }], timeoutMs: 8000 } },
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: {
+        name: 'stark_proof',
+        arguments: {
+          repoPath: repo.dir,
+          baseCommit,
+          candidateCommit,
+          tests: [{ file: 'test/regression.test.mjs' }],
+          timeoutMs: 8000,
+        },
+      },
     },
   ])
   assert.equal(result.exitCode, 0, result.stderr)
-  const responses = result.stdout.trim().split('\n').map((line) => JSON.parse(line))
+  const responses = result.stdout
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line))
   assert.equal(responses.length, 3)
   assert.equal(responses[0].result.serverInfo.name, 'stark-proof')
   assert.equal(responses[1].result.tools[0].name, 'stark_proof')

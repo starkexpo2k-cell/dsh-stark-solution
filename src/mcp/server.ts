@@ -26,8 +26,8 @@ function errorResponse(id: string | number | null | undefined, code: number, mes
 export const MCP_TOOL_DEFINITION = {
   name: TOOL_NAME,
   description:
-    'StarkProof compares an explicitly selected regression test on two immutable Git commits in disposable worktrees. '
-    + 'Returns verified only when the selected test fails on base and passes on candidate. This MCP server is running with --allow-unattended, so approvals are not requested.',
+    'StarkProof compares an explicitly selected regression test on two immutable Git commits in disposable worktrees. ' +
+    'Returns verified only when the selected test fails on base and passes on candidate. This MCP server is running with --allow-unattended, so approvals are not requested.',
   inputSchema: STARK_PROOF_PARAMETERS,
 }
 
@@ -38,7 +38,8 @@ export async function handleMcpRequest(line: string, options: { version?: string
   } catch {
     return errorResponse(null, -32700, 'Parse error')
   }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return errorResponse(null, -32600, 'Invalid Request')
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+    return errorResponse(null, -32600, 'Invalid Request')
   const method = parsed.method
   if (typeof method !== 'string') return errorResponse(parsed.id, -32600, 'Invalid Request')
   const isNotification = parsed.id === undefined || method.startsWith('notifications/')
@@ -78,24 +79,36 @@ export async function handleMcpRequest(line: string, options: { version?: string
           durationMs: 0,
           warnings: [],
         }
-        return response(parsed.id, { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: false })
+        return response(parsed.id, {
+          content: [{ type: 'text', text: JSON.stringify(result) }],
+          structuredContent: result,
+          isError: false,
+        })
       }
       const message = redactText(error instanceof Error ? error.message : String(error))
       const result = {
         verdict: 'error',
-        reasons: [{ code: 'internal-error' as ReasonCode, message: redactText(reasonMessage('internal-error', message)) }],
+        reasons: [
+          { code: 'internal-error' as ReasonCode, message: redactText(reasonMessage('internal-error', message)) },
+        ],
         transitions: [],
         reportPath: null,
         durationMs: 0,
         warnings: [],
       }
-      return response(parsed.id, { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: true })
+      return response(parsed.id, {
+        content: [{ type: 'text', text: JSON.stringify(result) }],
+        structuredContent: result,
+        isError: true,
+      })
     }
   }
   return errorResponse(parsed.id, -32601, `Method not found: ${method}`)
 }
 
-export async function runMcpServer(options: { version?: string; input?: NodeJS.ReadableStream; output?: NodeJS.WritableStream } = {}): Promise<void> {
+export async function runMcpServer(
+  options: { version?: string; input?: NodeJS.ReadableStream; output?: NodeJS.WritableStream } = {},
+): Promise<void> {
   const input = options.input ?? process.stdin
   const output = options.output ?? process.stdout
   const rl = createInterface({ input, crlfDelay: Infinity })

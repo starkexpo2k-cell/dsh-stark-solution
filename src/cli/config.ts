@@ -58,7 +58,8 @@ async function readConfigFile(path: string, required: boolean): Promise<CliConfi
     if (!CONFIG_KEYS.has(key)) throw new InputError(`Config file ${path} contains an unsupported field: ${key}`)
     switch (key) {
       case 'profile':
-        if (typeof value !== 'string' || value.trim() === '') throw new InputError(`Config ${key} must be a non-empty string.`)
+        if (typeof value !== 'string' || value.trim() === '')
+          throw new InputError(`Config ${key} must be a non-empty string.`)
         result.profile = value
         break
       case 'dependencyPolicy':
@@ -68,11 +69,13 @@ async function readConfigFile(path: string, required: boolean): Promise<CliConfi
         result.dependencyPolicy = value
         break
       case 'timeoutMs':
-        if (typeof value !== 'number' || !Number.isInteger(value)) throw new InputError('Config timeoutMs must be an integer.')
+        if (typeof value !== 'number' || !Number.isInteger(value))
+          throw new InputError('Config timeoutMs must be an integer.')
         result.timeoutMs = value
         break
       case 'repeats':
-        if (typeof value !== 'number' || !Number.isInteger(value)) throw new InputError('Config repeats must be an integer.')
+        if (typeof value !== 'number' || !Number.isInteger(value))
+          throw new InputError('Config repeats must be an integer.')
         result.repeats = value
         break
       case 'strictAssertions':
@@ -90,7 +93,8 @@ async function readConfigFile(path: string, required: boolean): Promise<CliConfi
         result.format = value
         break
       case 'outDir':
-        if (typeof value !== 'string' || value.length === 0) throw new InputError('Config outDir must be a non-empty string.')
+        if (typeof value !== 'string' || value.length === 0)
+          throw new InputError('Config outDir must be a non-empty string.')
         result.outDir = value
         break
       default:

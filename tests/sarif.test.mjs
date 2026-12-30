@@ -9,12 +9,16 @@ import * as plugin from '../lib/dsh/plugin.js'
 test('SARIF 2.1.0 export contains tool metadata, rules, locations, and verdict properties', () => {
   const report = createEmptyReport(new Date('2026-12-30T00:00:00.000Z'), 'verified')
   report.reasons = [{ code: 'fail-to-pass', message: 'Selected test failed on base and passed on candidate.' }]
-  report.tests = [{
-    file: 'test/regression.test.mjs', id: 'regression', rawId: 'regression',
-    base: { status: 'failed', failureKind: 'assertion' },
-    candidate: { status: 'passed' },
-    transition: 'fail-to-pass',
-  }]
+  report.tests = [
+    {
+      file: 'test/regression.test.mjs',
+      id: 'regression',
+      rawId: 'regression',
+      base: { status: 'failed', failureKind: 'assertion' },
+      candidate: { status: 'passed' },
+      transition: 'fail-to-pass',
+    },
+  ]
   const sarif = JSON.parse(renderSarif(report))
   assert.equal(sarif.version, '2.1.0')
   assert.equal(sarif.runs[0].tool.driver.name, 'StarkProof')
@@ -38,7 +42,13 @@ test('DSH presentation meta toolCard is exported from the plugin and stays under
   const huge = {
     verdict: 'inconclusive',
     reasons: Array.from({ length: 200 }, () => ({ code: 'unclassified', message: 'x'.repeat(200) })),
-    transitions: Array.from({ length: 100 }, () => ({ file: 'test/a.test.mjs', id: 't', base: 'failed', candidate: 'passed', transition: 'fail-to-pass' })),
+    transitions: Array.from({ length: 100 }, () => ({
+      file: 'test/a.test.mjs',
+      id: 't',
+      base: 'failed',
+      candidate: 'passed',
+      transition: 'fail-to-pass',
+    })),
   }
   const card = presentationMeta.toolCard(huge)
   assert.ok(Buffer.byteLength(card, 'utf8') <= 8192)

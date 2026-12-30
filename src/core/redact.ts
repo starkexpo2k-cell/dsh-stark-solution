@@ -9,10 +9,7 @@ const STD_PATTERNS: Array<[RegExp, string]> = [
     /\b([A-Za-z0-9_.-]*(?:secret|token|password|passwd|api[_-]?key|private[_-]?key|access[_-]?key|authorization)[A-Za-z0-9_.-]*)\s*([:=])\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^\s,;]+)/gi,
     '$1$2[REDACTED]',
   ],
-  [
-    /\b(AWS_SECRET_ACCESS_KEY|AWS_ACCESS_KEY_ID|AWS_SESSION_TOKEN)\s*=\s*\S+/g,
-    '$1=[REDACTED]',
-  ],
+  [/\b(AWS_SECRET_ACCESS_KEY|AWS_ACCESS_KEY_ID|AWS_SESSION_TOKEN)\s*=\s*\S+/g, '$1=[REDACTED]'],
 ]
 
 export function redactText(text: string): string {

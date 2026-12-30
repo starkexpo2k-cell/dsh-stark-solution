@@ -117,8 +117,7 @@ export function buildTransitions(
   for (const key of [...keys].sort()) {
     const baseTest = baseMap.get(key)
     const candidateTest = candidateMap.get(key)
-    const source = baseTest ?? candidateTest
-    if (!source) continue
+    const source = (baseTest ?? candidateTest) as TestObservation
     const baseObs = toSideObservation(baseTest, attempts?.base?.get(key))
     const candidateObs = toSideObservation(candidateTest, attempts?.candidate?.get(key))
     const entry: TestTransition = {
@@ -173,10 +172,19 @@ export function decideVerdict(input: VerdictInput): VerdictDecision {
   const baseDiscovered = base.tests.some((test) => test.status !== 'not-run')
   const candidateDiscovered = candidate.tests.some((test) => test.status !== 'not-run')
   const explanatoryConditions = [
-    'collection-error', 'setup-error', 'timeout', 'output-limit', 'runner-crash',
-    'exit-code-mismatch', 'in-run-retry', 'unclassified', 'ambiguous-test-id',
+    'collection-error',
+    'setup-error',
+    'timeout',
+    'output-limit',
+    'runner-crash',
+    'exit-code-mismatch',
+    'in-run-retry',
+    'unclassified',
+    'ambiguous-test-id',
   ] as const
-  const hasExplanatoryCondition = explanatoryConditions.some((condition) => sideHas(base, candidate, condition).length > 0)
+  const hasExplanatoryCondition = explanatoryConditions.some(
+    (condition) => sideHas(base, candidate, condition).length > 0,
+  )
   if (!input.skipDiscoveryCheck && !baseDiscovered && !candidateDiscovered && !hasExplanatoryCondition) {
     addReason(blockedReasons, 'no-tests-discovered')
   }
@@ -208,8 +216,10 @@ export function decideVerdict(input: VerdictInput): VerdictDecision {
     for (const transition of transitions) {
       const baseAttempts = transition.base.attemptStatuses
       const candidateAttempts = transition.candidate.attemptStatuses
-      if (baseAttempts && new Set(baseAttempts).size > 1) addReason(inconclusiveReasons, 'flaky', `${transition.file}#${transition.id} on base.`)
-      if (candidateAttempts && new Set(candidateAttempts).size > 1) addReason(inconclusiveReasons, 'flaky', `${transition.file}#${transition.id} on candidate.`)
+      if (baseAttempts && new Set(baseAttempts).size > 1)
+        addReason(inconclusiveReasons, 'flaky', `${transition.file}#${transition.id} on base.`)
+      if (candidateAttempts && new Set(candidateAttempts).size > 1)
+        addReason(inconclusiveReasons, 'flaky', `${transition.file}#${transition.id} on candidate.`)
     }
   }
   if (input.controlDiverged) addReason(inconclusiveReasons, 'control-diverged')

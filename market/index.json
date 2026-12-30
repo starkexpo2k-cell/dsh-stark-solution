@@ -1,18 +1,77 @@
 {
-  "schemaVersion": 1,
-  "title": "Stark Solution plugins",
-  "updatedAt": "2026-12-30T00:00:00.000Z",
+  "format": 1,
+  "title": {
+    "en": "Stark Solution plugins",
+    "zh-hans": "Stark Solution 插件"
+  },
+  "description": {
+    "en": "Plugin index maintained by the Stark Solution project.",
+    "zh-hans": "由 Stark Solution 项目维护的插件索引。"
+  },
+  "metadata": {
+    "categories": {
+      "testing": {
+        "title": {
+          "en": "Testing",
+          "zh-hans": "测试"
+        }
+      }
+    },
+    "labels": {},
+    "sortKeys": {
+      "updated": {
+        "title": {
+          "en": "Updated"
+        },
+        "order": "desc"
+      }
+    }
+  },
   "plugins": [
     {
-      "id": "dsh-stark-solution",
-      "name": "Stark Solution",
-      "description": "StarkProof: local-first regression proof for coding agents and DeepSeek Harness. Verifies selected tests on two immutable commits in disposable worktrees.",
-      "repository": "https://github.com/starkexpo2k-cell/dsh-stark-solution",
-      "homepage": "https://github.com/starkexpo2k-cell/dsh-stark-solution#readme",
+      "name": "dsh-stark-solution",
+      "title": {
+        "en": "Stark Solution",
+        "zh-hans": "Stark Solution"
+      },
+      "description": {
+        "en": "StarkProof: local-first regression proof for coding agents and DeepSeek Harness",
+        "zh-hans": "StarkProof：面向编码智能体与 DeepSeek Harness 的本地优先回归测试证明工具。"
+      },
       "icon": "icons/dsh-stark-solution.svg",
-      "tags": ["testing", "regression", "verification", "worktree", "approval"],
-      "versions": ["0.4.0"],
-      "latest": "0.4.0"
+      "author": "starkexpo2k-cell",
+      "homepage": "https://github.com/starkexpo2k-cell/dsh-stark-solution#readme",
+      "repository": {
+        "url": "https://github.com/starkexpo2k-cell/dsh-stark-solution"
+      },
+      "metadata": {
+        "category": "testing",
+        "keywords": [
+          "dsh-plugin",
+          "dsh-bundle",
+          "deepseek-harness",
+          "regression-testing",
+          "test-verification",
+          "coding-agents",
+          "starkproof"
+        ],
+        "labels": [],
+        "sortKeys": {
+          "updated": 1767225600
+        }
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1767225600,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.4.0-rc.2 <0.5.0-0"
+          }
+        }
+      ]
     }
   ]
 }

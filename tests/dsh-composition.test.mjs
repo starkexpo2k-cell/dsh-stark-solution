@@ -91,7 +91,9 @@ test('registered tool execute runs the approval seam with all four DSH outcomes'
 })
 
 test('plugin module does not import DSH packages at runtime', async () => {
-  const source = await import('node:fs/promises').then((fs) => fs.readFile(new URL('../lib/dsh/plugin.js', import.meta.url), 'utf8'))
+  const source = await import('node:fs/promises').then((fs) =>
+    fs.readFile(new URL('../lib/dsh/plugin.js', import.meta.url), 'utf8'),
+  )
   assert.equal(/from ['"]@deepseek-ai\//.test(source), false)
   const tmp = await mkdtemp(join(tmpdir(), 'stark-no-dsh-'))
   try {

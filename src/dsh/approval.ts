@@ -1,6 +1,7 @@
 import { formatSelection } from '../core/contract.js'
 import { describePlan, type ProofPlanInfo } from '../core/proof.js'
 import type { ResolvedProofInput } from '../core/types.js'
+import { locale } from './locale.js'
 
 export interface ApprovalRequestPayload {
   agent: unknown
@@ -12,7 +13,9 @@ export interface ApprovalRequestPayload {
 }
 
 export function buildApprovalReason(request: ResolvedProofInput, planInfo: ProofPlanInfo): string {
-  const testList = formatSelection(request.tests).map((entry) => JSON.stringify(entry)).join(', ')
+  const testList = formatSelection(request.tests)
+    .map((entry) => JSON.stringify(entry))
+    .join(', ')
   const plans = planInfo.plans
   const commands = plans.map((plan) => describePlan(plan)).join(' ; ')
   const allowed = plans[0]?.allowedEnvKeys ?? []
@@ -45,7 +48,7 @@ export function buildApprovalRequest({
     toolName: 'stark_proof',
     reason: buildApprovalReason(request, planInfo),
     displayReason: {
-      en: 'Allow StarkProof to run the selected tests in two temporary worktrees?',
+      en: locale.displayReason,
     },
   }
   if (callId !== undefined) payload.callId = callId
@@ -53,7 +56,9 @@ export function buildApprovalRequest({
   return payload
 }
 
-export function outcomeToReasonCode(outcome: string): 'approval-rejected' | 'approval-cancelled' | 'approval-unavailable' {
+export function outcomeToReasonCode(
+  outcome: string,
+): 'approval-rejected' | 'approval-cancelled' | 'approval-unavailable' {
   if (outcome === 'rejected') return 'approval-rejected'
   if (outcome === 'cancelled') return 'approval-cancelled'
   return 'approval-unavailable'

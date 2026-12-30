@@ -21,4 +21,7 @@ test('locale/en.json contains the required English presentation strings', async 
   for (const verdict of ['verified', 'not_verified', 'inconclusive', 'blocked', 'error']) {
     assert.equal(typeof locale.verdicts[verdict], 'string')
   }
+  assert.equal(locale.meta.title, 'Stark Solution')
+  assert.match(locale.meta.description, /StarkProof/)
+  assert.match(locale.toolDescription, /StarkProof/)
 })

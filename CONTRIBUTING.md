@@ -9,14 +9,13 @@ Thanks for helping improve StarkProof.
 5. Run the checks:
 
 ```sh
-npm run build
-npm run typecheck
-node --test "tests/**/*.test.mjs"
-node scripts/eval.mjs
-node scripts/check-pack.mjs
+npm ci
+npm run check
+npm run docs:build
+npm run mutate:core
 ```
 
-`node scripts/eval.mjs` must report `false-verified=0`.
+`npm run check` runs build, lint, format check, typecheck, reason-code check, coverage gates, the test suite, `node scripts/eval.mjs` (must report `false-verified=0`), and pack checks. `npm run mutate:core` runs the Stryker mutation audit of `lib/core/verdict.js`. `npm run format` applies Prettier; `npx lefthook install` enables the optional local hooks.
 
 By contributing, you agree that your contributions are licensed under the Apache License 2.0 and that you follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
