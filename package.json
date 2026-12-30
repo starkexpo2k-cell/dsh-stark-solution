@@ -1,6 +1,6 @@
 {
   "name": "dsh-stark-solution",
-  "version": "0.2.0-rc.1",
+  "version": "0.2.0",
   "description": "StarkProof: local-first regression proof for coding agents and DeepSeek Harness",
   "author": "starkexpo2k-cell",
   "homepage": "https://github.com/starkexpo2k-cell/dsh-stark-solution#readme",
@@ -49,10 +49,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test \"tests/**/*.test.mjs\"",
     "eval": "npm run build && node scripts/eval.mjs",
-    "check": "npm run build && npm run typecheck && node --test \"tests/**/*.test.mjs\" && node scripts/eval.mjs && node scripts/check-pack.mjs",
+    "check": "npm run build && npm run typecheck && node scripts/gen-reason-codes.mjs --check && node --test \"tests/**/*.test.mjs\" && node scripts/eval.mjs && node scripts/check-pack.mjs",
     "pack:check": "npm run build && node scripts/check-pack.mjs",
     "dsh:smoke": "npm run build && node scripts/dsh-smoke.mjs",
-    "demo": "npm run build && node scripts/demo.mjs"
+    "demo": "npm run build && node scripts/demo.mjs",
+    "docs:reason-codes": "npm run build && node scripts/gen-reason-codes.mjs"
   },
   "files": [
     "lib/",
@@ -60,7 +61,9 @@
     "schema/",
     "cordis.patch.yml",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "locale/",
+    "docs/"
   ],
   "license": "Apache-2.0",
   "dependencies": {},

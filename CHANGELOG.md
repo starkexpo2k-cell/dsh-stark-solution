@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
+### Added
+
+- Property-based contract, verdict, and redaction tests plus a generated reason-code handbook.
+- English locale resource (`locale/en.json`), configuration guide, background job tests, docs checks.
+- Release Please, Scorecard, and npm provenance publish workflows.
+
 ## [0.2.0-rc.1] - 2026-12-30
 
 ### Added
