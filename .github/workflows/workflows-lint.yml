@@ -32,4 +32,5 @@ jobs:
         with:
           advanced-security: false
           annotations: true
+          online-audits: false
           min-severity: medium
