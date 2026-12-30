@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.2.0-rc.1] - 2026-12-30
+
+### Added
+
+- TypeScript ESM core compiled to `lib/` with zero runtime dependencies (DEC-02).
+- Fail-closed contract validation for full commit SHAs, relative test paths, and bounded options.
+- Disposable detached worktrees that leave the primary checkout unchanged and clean up after every outcome.
+- Hashed candidate test overlay applied to both sides, with self-authored and modified-test warnings.
+- Verdict lattice (`verified`, `not_verified`, `inconclusive`, `blocked`, `error`) with reason-code enum.
+- Report schema v2 (`schema/stark-proof-v2.json`), JSON, Markdown, CTRF, and JUnit renderers.
+- Structured Node.js test reporter (`node-test-reporter-v2`) with assertion/exception kinds, hook errors, collection errors, dependency detection, timeout, output limit, exit mismatch, retry, ambiguity, and no-tests classification.
+- Strict assertions mode, repeats, control run, isolation check, dependency policies (`none`, `link-primary`, `approved-setup`).
+- Standalone CLI: `prove`, `explain`, `schema`, `adapters`, with config precedence and exit codes 0/1/2/3/4/64.
+- DSH plugin `stark-solution` registering `stark_proof` with one-shot approval, structured results, background jobs, and no runtime DSH imports.
+- F01-F28 evaluation corpus and `scripts/eval.mjs` enforcing `false-verified = 0`.
+- Pack check, real DSH profile smoke script, buggy-calculator demo, and GitHub CI.
