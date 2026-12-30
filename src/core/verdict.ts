@@ -255,7 +255,7 @@ export function decideVerdict(input: VerdictInput): VerdictDecision {
     addReason(notVerifiedReasons, 'no-production-change')
   }
   const qualifying = transitions.filter((transition) => {
-    if (transition.transition !== 'fail-to-pass') return false
+    if (transition.transition !== 'fail-to-pass' || transition.base.status !== 'failed') return false
     if (input.strictAssertions) return transition.base.failureKind === 'assertion'
     return transition.base.failureKind === 'assertion' || transition.base.failureKind === 'exception'
   })

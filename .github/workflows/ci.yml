@@ -24,6 +24,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run typecheck
+      - run: node scripts/gen-reason-codes.mjs --check
       - run: node --test "tests/**/*.test.mjs"
       - run: node scripts/eval.mjs
       - run: node scripts/check-pack.mjs

@@ -1,0 +1,16 @@
+{
+  "locale": "en",
+  "toolName": "stark_proof",
+  "displayReason": "Allow StarkProof to run the selected tests in two temporary worktrees?",
+  "backgroundStarted": "StarkProof started in background (job {{jobId}}). Read the job result for the verdict.",
+  "resultUnavailable": "StarkProof result unavailable.",
+  "verdictLabel": "StarkProof verdict: {{verdict}}",
+  "scopeReminder": "This covers only the selected tests, not whole-patch correctness.",
+  "verdicts": {
+    "verified": "Verified for the selected tests",
+    "not_verified": "Not verified",
+    "inconclusive": "Inconclusive",
+    "blocked": "Blocked",
+    "error": "Error"
+  }
+}
