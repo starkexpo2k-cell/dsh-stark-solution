@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { access, readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 
 const root = new URL('..', import.meta.url)
@@ -30,7 +31,7 @@ test('workflows are SHA-pinned and cover the required CI, DSH, release, and hygi
     await assert.rejects(access(new URL(removed, root)))
   }
   for (const name of names) {
-    const source = await readFile(join(workflowDirectory.pathname, name), 'utf8')
+    const source = await readFile(join(fileURLToPath(workflowDirectory), name), 'utf8')
     assert.equal(/NPM_TOKEN/.test(source), false, `${name} uses NPM_TOKEN`)
     for (const line of source.split('\n')) {
       const match = line.match(/^\s*-?\s*uses:\s+([^#\s]+)/)

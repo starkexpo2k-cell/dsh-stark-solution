@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { runMutate, renderMutationMarkdown } from '../lib/core/mutate.js'
 import { createRepo, git } from './helpers/repo.mjs'
 
@@ -70,9 +72,7 @@ test('mutate marks surviving mutants and weak tests without changing the checked
   assert.deepEqual(report.weakTests, [{ file: 'test/a.test.mjs', id: 'always passes' }])
   assert.equal(report.summary.killed, 0)
   assert.equal(report.tool.version, '1.0.0')
-  const content = await import('node:fs/promises').then((fs) =>
-    fs.readFile(new URL(`file://${repo.dir}/src/value.mjs`), 'utf8'),
-  )
+  const content = await import('node:fs/promises').then((fs) => fs.readFile(join(repo.dir, 'src', 'value.mjs'), 'utf8'))
   assert.equal(content, 'export const value = true\n')
 })
 
@@ -84,7 +84,7 @@ test('mutate CLI supports markdown output and exits 1 for weak tests', async (t)
   await repo.write('src/value.mjs', 'export const value = true\n')
   const candidateCommit = await repo.commit('candidate')
   const { runProcess } = await import('../lib/git/process.js')
-  const cli = new URL('../bin/stark-proof.mjs', import.meta.url).pathname
+  const cli = fileURLToPath(new URL('../bin/stark-proof.mjs', import.meta.url))
   const result = await runProcess(
     process.execPath,
     [

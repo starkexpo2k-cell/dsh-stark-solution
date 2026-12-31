@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url'
 import type {
   ConditionCode,
   FailureKind,
@@ -51,7 +50,7 @@ export function escapeRegExp(value: string): string {
 }
 
 function reporterPath(): string {
-  return fileURLToPath(new URL('./node-test-reporter.js', import.meta.url))
+  return new URL('./node-test-reporter.js', import.meta.url).href
 }
 
 function leafOf(id: string): string {

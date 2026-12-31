@@ -167,11 +167,12 @@ export const ADAPTER_SCENARIOS = [
 
 function runnerSource(kind, scenario) {
   return `import { appendFileSync, writeFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
 const KIND = ${JSON.stringify(kind)}
 const BASE = ${JSON.stringify(scenario.base)}
 const CANDIDATE = ${JSON.stringify(scenario.candidate)}
 const SELECTED = ${JSON.stringify(ADAPTERS[kind].selectionId)}
-const side = process.cwd().split('/').pop() === 'candidate' ? 'candidate' : 'base'
+const side = basename(process.cwd()) === 'candidate' ? 'candidate' : 'base'
 const outcome = side === 'base' ? BASE : CANDIDATE
 const reportArg = process.argv[2]
 if (outcome === 'timeout') {
@@ -201,7 +202,7 @@ function emitPytest() {
   return 0
 }
 function emitJson() {
-  const file = process.cwd() + '/test/a.test.mjs'
+  const file = join(process.cwd(), 'test', 'a.test.mjs')
   const assertion = (name, status, failureMessages = []) => ({ ancestorTitles: [], fullName: name, title: name, status, duration: 3, failureMessages })
   const emit = (value) => {
     writeReport(JSON.stringify({ numTotalTests: 1, success: outcome === 'pass', testResults: [{ name: file, status: outcome === 'pass' ? 'passed' : 'failed', message: '', assertionResults: [value] }] }))
