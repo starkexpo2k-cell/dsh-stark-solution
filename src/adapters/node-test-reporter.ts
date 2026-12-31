@@ -1,5 +1,5 @@
 import { appendFileSync } from 'node:fs'
-import { relative, sep } from 'node:path'
+import { isAbsolute, relative, sep } from 'node:path'
 
 interface ReporterError {
   failureType?: string | null
@@ -41,6 +41,14 @@ function relativeFile(cwd: string, file: unknown): string {
   return relative(cwd, file).split(sep).join('/')
 }
 
+function normalizedTestName(cwd: string, name: string): string {
+  const path = isAbsolute(name) ? relative(cwd, name) : name
+  return path
+    .split(sep)
+    .join('/')
+    .replace(/^(\.\/)+/, '')
+}
+
 // eslint-disable-next-line require-yield
 export default async function* reporter(source: AsyncIterable<unknown>): AsyncGenerator<void> {
   const target = process.env.STARK_NODE_TEST_REPORT
@@ -65,11 +73,12 @@ export default async function* reporter(source: AsyncIterable<unknown>): AsyncGe
         const file = relativeFile(cwd, data.file)
         const name = typeof data.name === 'string' ? data.name : ''
         const status = type === 'test:fail' ? 'fail' : 'pass'
+        const normalizedName = normalizedTestName(cwd, name)
         const fileLevel =
           type === 'test:fail' &&
           data.nesting === 0 &&
           file !== '' &&
-          (name === file || name === file.replace(/\.[^.]+$/, ''))
+          (normalizedName === file || normalizedName === file.replace(/\.[^.]+$/, ''))
         if (fileLevel) {
           write({
             event: 'collection-error',
