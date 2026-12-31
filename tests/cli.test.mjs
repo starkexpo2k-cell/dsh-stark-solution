@@ -15,15 +15,16 @@ const ajv = new Ajv2020({ allErrors: true, strict: false })
 const validate = ajv.compile(schema)
 
 async function runCli(args, env = {}) {
-  const home = await mkdtemp(join(tmpdir(), 'stark-cli-home-'))
+  const created = env.HOME === undefined
+  const home = env.HOME ?? (await mkdtemp(join(tmpdir(), 'stark-cli-home-')))
   try {
     return await runProcess(process.execPath, [cliPath, ...args], {
-      env: { ...process.env, HOME: home, ...env },
+      env: { ...process.env, ...env, HOME: home, USERPROFILE: home },
       timeoutMs: 30_000,
       maxOutputBytes: 4 * 1024 * 1024,
     })
   } finally {
-    await rm(home, { recursive: true, force: true })
+    if (created) await rm(home, { recursive: true, force: true })
   }
 }
 

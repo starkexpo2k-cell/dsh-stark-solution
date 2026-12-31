@@ -241,10 +241,13 @@ test('plugin apply registers effects and tool execute fails closed on each error
 test('CLI config covers validation branches and repo overrides', async (t) => {
   const work = await mkdtemp(join(tmpdir(), 'stark-config-'))
   const previousHome = process.env.HOME
+  const previousProfile = process.env.USERPROFILE
   process.env.HOME = join(work, 'home')
+  process.env.USERPROFILE = process.env.HOME
   await mkdir(process.env.HOME, { recursive: true })
   t.after(async () => {
     process.env.HOME = previousHome
+    process.env.USERPROFILE = previousProfile
     await rm(work, { recursive: true, force: true })
   })
   const writeRepoConfig = async (name, content) => {
