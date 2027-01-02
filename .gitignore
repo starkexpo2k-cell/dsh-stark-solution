@@ -10,4 +10,4 @@ reports/
 docs/.vitepress/cache/
 docs/.vitepress/dist/
 tmp/
-.freebuff/
+.agent/
