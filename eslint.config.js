@@ -31,7 +31,7 @@ export default tseslint.config(
       'tests/fixtures/**',
       'market/**',
       'templates/**',
-      '.freebuff/**',
+      '.agent/**',
     ],
   },
   js.configs.recommended,
