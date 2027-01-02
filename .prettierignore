@@ -9,3 +9,4 @@ market/
 *.md
 package-lock.json
 CHANGELOG.md
+.freebuff/
