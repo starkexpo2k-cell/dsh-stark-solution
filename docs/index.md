@@ -21,3 +21,5 @@ features:
 ---
 
 See the [getting started guide](/getting-started) or the [repository README](https://github.com/starkexpo2k-cell/dsh-stark-solution#readme).
+
+The published documentation site is at <https://starkexpo2k-cell.github.io/dsh-stark-solution/>.

@@ -200,6 +200,7 @@ Security reports go through [SECURITY.md](SECURITY.md), not public issues. See a
 
 ## Documentation
 
+- [Documentation site](https://starkexpo2k-cell.github.io/dsh-stark-solution/)
 - [Getting started](docs/getting-started.md)
 - [CLI reference](docs/cli.md)
 - [DSH plugin](docs/dsh.md)
@@ -240,7 +241,7 @@ The maintainer and decision process are described in [GOVERNANCE.md](GOVERNANCE.
 
 ## Release status
 
-Version 1.0.0 is the source release candidate. npm publishing, live provenance, marketplace listings, GitHub Pages, and repository rulesets require external accounts or repository settings. They are tracked in [ROADMAP.md](ROADMAP.md).
+Version 1.0.0 is the source release candidate. npm publishing, live provenance, and marketplace listings require external accounts or repository settings. They are tracked in [ROADMAP.md](ROADMAP.md). The documentation site is built from `docs/` and deployed by the [Pages workflow](.github/workflows/pages.yml).
 
 ## License
 

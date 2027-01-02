@@ -36,6 +36,7 @@ Core contract, Node.js adapter, CLI, report v2, DSH plugin, fixture corpus, pack
 These need accounts, repository settings, or maintainers outside this repository and cannot be completed by code changes:
 
 - Publish the package to npm and enable a tag release so provenance, SBOM, and checksums exist on a real release.
-- Enable GitHub Pages from the `Pages` workflow, configure the repository ruleset that requires the CI and DSH checks, enable merge queue and private vulnerability reporting, and add a second maintainer or organization.
+- Confirm the deployed GitHub Pages site after the next `main` push that changes `docs/`, `schema/`, or `market/`; Pages is enabled and configured for the workflow.
+- Enable private vulnerability reporting, add a second maintainer or organization, and enable the merge queue after moving to an organization. The branch rulesets that require the CI and DSH checks are active.
 - Listing in `awesome-dsh-plugin` and the DSH-Go market, and the DSH-Go checklist review.
 - Verify live Scorecard score >= 8 and the >= 5 good-first issues after those are created on GitHub.
